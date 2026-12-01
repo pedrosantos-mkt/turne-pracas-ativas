@@ -1105,7 +1105,7 @@ function painelDebriefing(c){
   const lido=ck && (ck.cancelados||0)<=ck.pago.emitidos+ck.cortesia.emitidos && ck.pago.emitidos+ck.cortesia.emitidos>=20;
   const pres=lido?ck.pago.presentes+ck.cortesia.presentes:null;
   const tx=x=>x&&x.emitidos?x.presentes/x.emitidos:null;
-  const ev=pl&&pl.evento, dp=pl&&pl.depois, temV=!!(ev&&ev.vendas);
+  const ev=pl&&pl.evento, dp=pl&&pl.depois, temV=!!(ev&&(ev.cadeiras||ev.vendas)); const cad=ev?(ev.cadeiras||0):0;
   const cpr=lido&&ck.compradores, salaC=cpr?cpr.qual.presentes+cpr.desq.presentes+cpr.semcp.presentes:0;
   const cap=metaDe(c).ingressos, roas=temV?div(ev.receita,k.spend):null;
   const hc=(lab,v,sub,cls,main)=>el("div",{class:"dbf-hc"+(main?" main":"")},el("span",{class:"cap",text:lab}),el("b",{class:"num "+(cls||""),text:v}),el("small",{text:sub}));
@@ -1115,10 +1115,10 @@ function painelDebriefing(c){
     : -k.dRest<=3 ? `Aguardando o lançamento das vendas na planilha comercial (confere até ${dBR(new Date(new Date(c.evento+"T12:00:00").getTime()+3*864e5).toISOString().slice(0,10))}).`
     : "Nenhuma venda no evento com esta cidade na coluna L da planilha comercial (a cidade passou a ser anotada a partir do RGV 44).";
   const placar=temV ? el("div",{class:"dbf-hero"},
-      hc("Receita RGV",brl(ev.receita),`${int(ev.vendas)} venda${ev.vendas===1?"":"s"} · ${int(ev.cadeiras)} cadeira${ev.cadeiras===1?"":"s"} · ticket médio ${brl(div(ev.receita,ev.cadeiras))} por cadeira`,"g",true),
+      hc("Receita RGV",brl(ev.receita),`${int(cad)} cadeira${cad===1?"":"s"} · ${int(ev.vendas)} venda${ev.vendas===1?"":"s"} · ticket médio ${brl(div(ev.receita,cad))} por cadeira`,"g",true),
       hc("ROAS RGV",roas==null?"—":roas.toLocaleString("pt-BR",{maximumFractionDigits:1})+"x",`receita ÷ ${brl(k.spend)} de mídia`,roas==null?"":roas>=1?"ok":"bad"),
-      hc("CAC da venda",brl(div(k.spend,ev.vendas)),"investimento ÷ vendas no evento"),
-      hc("Conversão da sala",pct(pres?ev.vendas/pres:null,1),pres?`${int(ev.vendas)} vendas ÷ ${int(pres)} presentes`:"sem check-in lido"))
+      hc("CAC por cadeira",brl(div(k.spend,cad)),"investimento ÷ cadeiras vendidas no evento"),
+      hc("Conversão da sala",pct(pres?cad/pres:null,1),pres?`${int(cad)} cadeiras ÷ ${int(pres)} presentes`:"sem check-in lido"))
     : el("p",{class:"note dbf-espera",text:espera});
   return el("div",{class:"dbf"},
     el("div",{class:"sec-t"},el("h4",{text:"Debriefing pós-evento"}),el("small",{text:"mídia do Meta · ingressos e qualificação da Guru · check-in dos e-tickets · vendas RGV da Planilha Comercial (aba Vendas, cidade na coluna L)"})),
@@ -1137,10 +1137,10 @@ function painelDebriefing(c){
         cpr?linha("Qualificados presentes",int(cpr.qual.presentes),`${pct(div(cpr.qual.presentes,cpr.qual.total),0)} dos ${int(cpr.qual.total)} CP2/CP3`):null,
         cpr?linha("CP1 presentes",int(cpr.desq.presentes),`${pct(div(cpr.desq.presentes,cpr.desq.total),0)} dos ${int(cpr.desq.total)} CP1`):null),
       col("Depois · vendas RGV",
-        linha("Vendas no evento",temV?int(ev.vendas):"—",temV?`${int(ev.cadeiras)} cadeiras`:""),
-        cpr?linha("Vendas ÷ qualif. presentes",pct(temV&&cpr.qual.presentes?ev.vendas/cpr.qual.presentes:null,0)):null,
+        linha("Cadeiras vendidas no evento",temV?int(cad):"—",temV?`${int(ev.vendas)} venda${ev.vendas===1?"":"s"}`:""),
+        cpr?linha("Cadeiras ÷ qualif. presentes",pct(temV&&cpr.qual.presentes?cad/cpr.qual.presentes:null,0)):null,
         cpr?linha("Qualificados na sala",pct(div(cpr.qual.presentes,salaC),0),`de ${int(salaC)} compradores`):null,
-        linha("Vendas depois do evento",dp&&dp.vendas?brl(dp.receita):"—",dp&&dp.vendas?`${int(dp.vendas)} venda${dp.vendas===1?"":"s"} · ${int(dp.cadeiras)} cad.`:"resgate e outras ações"))));
+        linha("Cadeiras depois do evento",dp&&dp.vendas?int(dp.cadeiras):"—",dp&&dp.vendas?`${brl(dp.receita)} · ${int(dp.vendas)} venda${dp.vendas===1?"":"s"}`:"resgate e outras ações"))));
 }
 
 
