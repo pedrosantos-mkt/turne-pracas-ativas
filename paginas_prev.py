@@ -18,12 +18,17 @@ velha = lambda f: not os.path.exists(f) or time.time() - os.path.getmtime(f) > 2
 # ativas: foto nova uma vez por dia · encerradas: só a primeira vez (a página pode ter mudado ou saído do ar depois)
 faltam = [u for u in urls_at if velha(arq(u))] + [u for u in urls_todas if u not in urls_at and not os.path.exists(arq(u))]
 if faltam:
-  N = 5; partes = [faltam[i::N] for i in range(N) if faltam[i::N]]
-  try:
-    ps = [subprocess.Popen(['node', 'captura.mjs', PASTA, *pt], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for pt in partes]
+  def rodar(lista, N=3):
+    partes = [lista[i::N] for i in range(N) if lista[i::N]]; ps = []
+    for pt in partes:
+      ps.append(subprocess.Popen(['node', 'captura.mjs', PASTA, *pt], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)); time.sleep(3)
     for pr, pt in zip(ps, partes):
-      try: out, _ = pr.communicate(timeout=90 + 30 * len(pt)); print(out.strip()[-300:])
+      try: out, _ = pr.communicate(timeout=120 + 30 * len(pt)); print(out.strip()[-300:])
       except subprocess.TimeoutExpired: pr.kill(); print('captura demorou demais; segue com o que já tem')
+  try:
+    rodar(faltam)
+    resto = [u for u in faltam if not os.path.exists(arq(u)) or velha(arq(u))]
+    if resto: print(len(resto), 'sem captura, tentando de novo'); rodar(resto, 2)
   except Exception as e: print('captura falhou:', str(e)[:200])
 urls = urls_at
 
@@ -33,4 +38,4 @@ tem = {os.path.basename(f) for f in glob.glob(f'{PASTA}/*.jpg')}
 d['prev_pag'] = {p['nome']: f"prev/{nome_arq(p['nome'])}.jpg" for c in d['cidades'] for p in c.get('paginas') or []
                  if eh_url(p['nome']) and f"{nome_arq(p['nome'])}.jpg" in tem}
 json.dump(d, open('data.json', 'w'), ensure_ascii=False)
-print(len(urls_at), 'páginas ativas,', len(urls_todas), 'no ano,', len(faltam), 'capturadas agora,', len(d['prev_pag']), 'com preview')
+print(len(urls_at), 'páginas ativas,', len(urls_todas), 'no ano,', len(faltam), 'para capturar,', len(d['prev_pag']), 'com preview')

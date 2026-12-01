@@ -9,7 +9,8 @@ const porta = 9300 + Math.floor(Math.random() * 500);
 const ch = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', `--remote-debugging-port=${porta}`, `--user-data-dir=/tmp/cap-${porta}`, 'about:blank'], { stdio: 'ignore' });
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let alvo;
-for (let i = 0; i < 50 && !alvo; i++) { await espera(200); try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json`)).json()).find(t => t.type === 'page'); } catch {} }
+for (let i = 0; i < 200 && !alvo; i++) { await espera(200); try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json`)).json()).find(t => t.type === 'page'); } catch {} }
+if (!alvo) { console.log('Chrome não abriu a tempo'); ch.kill(); process.exit(3); }
 const ws = new WebSocket(alvo.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
 let id = 0; const pend = {};
 ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; } };
