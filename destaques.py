@@ -26,7 +26,15 @@ def ranking(cidades):
 
 d = json.load(open('data.json'))
 escopos = [d['cidades']] + [[c for c in d['cidades'] if c.get('ciclo') == ci] for ci in {c.get('ciclo') for c in d['cidades']}]
-ids = sorted({a for e in escopos for a in ranking(e)})
+ids = {a for e in escopos for a in ranking(e)}
+# melhores e piores criativos de cada praça ativa: imagem grande nos cartões (mesmo mínimo da página: 1% do investimento, ao menos R$ 150)
+import datetime as dt
+lim = (dt.date.today() - dt.timedelta(days=3)).isoformat()
+for c in d['cidades']:
+  if c['evento'] < lim: continue
+  mn = max(150, ((c.get('meta') or {}).get('spend') or 0) * 0.01)
+  ids |= {r['ad'] for r in c.get('criativos') or [] if r.get('ad') and (r.get('spend') or 0) >= mn}
+ids = sorted(ids)
 T = META_TOKEN(); img = {}
 for i in range(0, len(ids), 40):
   for a in range(4):
@@ -41,4 +49,4 @@ for i in range(0, len(ids), 40):
     except Exception as e: print(seguro(e)); time.sleep(10)
 d['destaques_img'] = img
 json.dump(d, open('data.json', 'w'), ensure_ascii=False)
-print(len(ids), 'criativos no ranking,', len(img), 'imagens grandes')
+print(len(ids), 'criativos (ranking + praças ativas),', len(img), 'imagens grandes')

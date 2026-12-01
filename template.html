@@ -199,6 +199,29 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .mc-g9 .mc-kp b{font-size:24px}.mc-g9 .mc-st{grid-template-columns:1fr 1fr}.mc-g9 .mc-bd{padding:13px;gap:8px}
 @media (max-width:1000px){.mc-g3,.mc-g9{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.mc-g3,.mc-g9{grid-template-columns:1fr}.mc-im{height:240px}}
+/* cartões verticais: páginas (primeira dobra no celular) e criativos */
+.vc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.vc-g.cr{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.vk{background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.vk-im{position:relative;display:block;height:420px;background:var(--panel-2) center top/cover no-repeat}
+.vc-g.cr .vk-im{height:220px;background-position:center}
+.vk-im.sem{display:grid;place-items:center;height:120px;color:var(--faint);font-size:12px;text-align:center;padding:12px}
+.vk-rk{position:absolute;right:10px;top:10px;background:var(--gold);color:var(--gold-ink);font-weight:800;font-size:13px;padding:4px 9px;border-radius:8px}
+.vk-rk.bad{background:var(--bad);color:#fff}
+.vk-tp{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.72);color:#f5f3ef;font-size:10.5px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:6px}
+.vk-bd{padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.vk-tt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;min-width:0}
+.vk-tt .pg-link,.vk-tt b{font-size:13px;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.vk-tt .nm{font-size:12.5px;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.vk-tt .ver{flex:none}
+.vk-mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.vc-g.cr .vk-mg{grid-template-columns:1fr 1fr}
+.vk-mg div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vk-mg span{font-size:10px;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere;hyphens:auto;text-transform:uppercase;color:var(--muted)}
+.vk-mg b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vk-tot{margin-top:12px;font-size:12.5px;color:var(--muted)}
+.vk-tot b{color:var(--fg)}
+.cre-h5{margin:4px 0 10px;font-size:13px}
 .note{font-size:12px;color:var(--faint);line-height:1.5;max-width:70ch}
 
 /* gráfico */
@@ -954,17 +977,23 @@ function renderDetail(c){
 
 const vchk=r=>r.lpv?(r.ic||0)/r.lpv:null;
   const pt=sumRows(c.paginas), px=rowCalc(pt);
-  const pgb=el("tbody");
-  c.paginas.forEach(r=>{const x=rowCalc(r);pgb.append(el("tr",{},el("td",{class:"pg"},linkPagina(r.nome,r.nome)),
-    cell(int(x.ing)),cell(int(x.q)),cell(pct(x.tx,0)),cell(pct(x.conv,1)),cell(pct(vchk(r),1),tone(vchk(r),META_F.chk,false)),cell(pct(x.connect,0),"sep"),cell(money(x.sp)),cell(brl(x.cpa)),cell(brl(x.cacq))));});
-  d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Páginas que rodaram"}),el("small",{text:"investimento pela URL do anúncio · ingressos pela página do formulário"})),
+  const mg=(l,v,tn)=>el("div",{},el("span",{text:l}),el("b",{class:"num "+(tn||""),text:v}));
+  const pgs=[...c.paginas].map(r=>({r,x:rowCalc(r)})).sort((a,b)=>b.x.ing-a.x.ing||(b.r.lpv||0)-(a.r.lpv||0));
+  const pgCard=({r,x},i)=>{const src=(DATA.prev_pag||{})[r.nome], url=/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(String(r.nome).replace(/^https?:\/\//,""));
+    const im=src? el(url?"a":"div",{class:"vk-im",...(url?{href:/^https?:/.test(r.nome)?r.nome:"https://"+r.nome,target:"_blank",rel:"noopener",title:"Abrir a página"}:{})},el("span",{class:"vk-tp",text:"PÁGINA"}),el("span",{class:"vk-rk",text:"#"+(i+1)}))
+      : el("div",{class:"vk-im sem",text:url?"sem captura desta página":"sem página (formulário fora de uma URL)"});
+    if(src) im.style.backgroundImage=`url("${src}")`;
+    return el("div",{class:"vk"},im,el("div",{class:"vk-bd"},el("div",{class:"vk-tt"},linkPagina(r.nome,r.nome)),
+      el("div",{class:"vk-mg"},mg("Investimento",x.sp?money(x.sp):"—"),mg("Ingressos",int(x.ing)),mg("CP2/CP3",int(x.q)),mg("% qualif.",pct(x.tx,0)),mg("Conversão",pct(x.conv,1)),
+        mg("Visita → checkout",pct(vchk(r),1),tone(vchk(r),META_F.chk,false)),mg("Connect",pct(x.connect,0)),mg("CPA",brl(x.cpa)),mg("CAC qualif.",brl(x.cacq),tone(x.cacq,META.cacq)))));};
+  d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Páginas que rodaram"}),el("small",{text:"primeira dobra de cada página no celular · ordem por ingressos · investimento pela URL do anúncio · ingressos pela página do formulário"})),
     el("div",{class:"kpis",style:"grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px"},
       kpi("Visitas na página",int(px.lpv),"landing page views no Meta"),
       kpi("Conversão da página",pct(px.conv,1),"ingressos ÷ visitas"),
       kpi("Connect rate",pct(px.connect,0),"visitas ÷ cliques no link")),
-    el("div",{class:"tw"},el("table",{class:"grid-t"},
-      el("thead",{},el("tr",{},...["Página","Ingressos","CP2/CP3","% qualif.","Conversão","Visita → checkout","Connect","Investimento","CPA","CAC qualif."].map((h,i)=>el("th",{class:i===6?"sep":"",text:h})))),
-      pgb, el("tfoot",{},el("tr",{class:"tot"},el("td",{text:"Total"}),cell(int(px.ing)),cell(int(px.q)),cell(pct(px.tx,0)),cell(pct(px.conv,1)),cell(pct(vchk(pt),1)),cell(pct(px.connect,0),"sep"),cell(brl(px.sp)),cell(brl(px.cpa)),cell(brl(px.cacq))))))));
+    el("div",{class:"vc-g"},...pgs.map(pgCard)),
+    el("p",{class:"vk-tot"},"Total: ",el("b",{class:"num",text:int(px.ing)})," ingressos · ",el("b",{class:"num",text:int(px.q)})," CP2/CP3 (",pct(px.tx,0),") · ",el("b",{class:"num",text:brl(px.sp)}),
+      " investidos · CPA ",el("b",{class:"num",text:brl(px.cpa)})," · CAC qualif. ",el("b",{class:"num",text:brl(px.cacq)}))));
 
   // visita → checkout por página (Meta: landing page views e initiate checkout da URL do anúncio)
   const vp=c.paginas.filter(r=>r.lpv>0).sort((a,b)=>b.lpv-a.lpv);
@@ -987,19 +1016,24 @@ const vchk=r=>r.lpv?(r.ic||0)/r.lpv:null;
     if(x.prev){const a=el("a",{class:"ver",href:x.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram","aria-label":"Ver o criativo no Instagram: "+x.nome}); a.innerHTML=OLHO; w.append(a);}
     return w;};
   const MIN=Math.max(150,k.spend*0.01);
-  const cr=c.criativos.map(r=>({nome:r.nome,prev:r.prev,thumb:r.thumb,bm:r.bm,...rowCalc(r)})).filter(r=>r.sp>=MIN);
+  const cr=c.criativos.map(r=>({nome:r.nome,prev:r.prev,thumb:r.thumb,ad:r.ad,bm:r.bm,...rowCalc(r)})).filter(r=>r.sp>=MIN);
   const best=cr.filter(r=>r.ing>0).sort((a,b)=>(a.cacq??1e9)-(b.cacq??1e9)||a.cpa-b.cpa).slice(0,5);
   const worst=cr.filter(r=>!best.includes(r)).sort((a,b)=>{const ca=a.ing?a.cpa:1e9+a.sp, cb=b.ing?b.cpa:1e9+b.sp; return cb-ca;}).slice(0,5);
   const atrib=c.criativos.reduce((a,r)=>a+(r.ing||0),0);
-  const creTable=(rows,titulo,tom)=>{const tb=el("tbody");
-    rows.forEach(x=>tb.append(el("tr",{},el("td",{class:"pg"},nomeCriativo(x)),cell(brl(x.sp)),cell(pct(x.bm?.ctr_link??x.ctr,2)),cell(int(x.ing)),
-      cell(x.ing?brl(x.cpa):"sem venda",tone(x.cpa,META.cac)),cell(int(x.q)),cell(brl(x.cacq),tone(x.cacq,META.cacq)))));
-    if(!rows.length) tb.append(el("tr",{},el("td",{colspan:"7",style:"color:var(--faint)",text:"Nenhum criativo com investimento suficiente."})));
-    return el("div",{class:"cre-box "+tom},el("h5",{text:titulo}),el("div",{class:"tw"},el("table",{class:"cre-t"},
-      el("thead",{},el("tr",{},...["Criativo","Investimento","CTR link","Ingressos","CPA geral","CP2/CP3","CPA qualif."].map(h=>el("th",{text:h})))),tb)));};
+  const creCards=(rows,titulo,tom)=>{
+    const card=(x,i)=>{const src=(DATA.destaques_img||{})[x.ad]||x.thumb, vd=/\[VD\]/i.test(x.nome);
+      const im=el(x.prev?"a":"div",{class:"vk-im",...(x.prev?{href:x.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram"}:{})},el("span",{class:"vk-tp",text:vd?"VD":"IMG"}),el("span",{class:"vk-rk "+(tom==="ruim"?"bad":""),text:"#"+(i+1)}));
+      if(src) im.style.backgroundImage=`url("${src}")`;
+      const tt=el("div",{class:"vk-tt"},el("span",{class:"nm",text:x.nome}));
+      if(x.prev){const a=el("a",{class:"ver",href:x.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram","aria-label":"Ver o criativo no Instagram: "+x.nome}); a.innerHTML=OLHO; tt.append(a);}
+      return el("div",{class:"vk"},im,el("div",{class:"vk-bd"},tt,el("div",{class:"vk-mg"},
+        mg("Investimento",brl(x.sp)),mg("CPM",brl(x.bm?.cpm,2)),mg("CTR link",pct(x.bm?.ctr_link??x.ctr,2)),mg("Ingressos",int(x.ing)),
+        mg("CPA geral",x.ing?brl(x.cpa):"sem venda",x.ing?tone(x.cpa,META.cac):"bad"),mg("CP2/CP3",int(x.q)),mg("CPA qualif.",brl(x.cacq),tone(x.cacq,META.cacq)))));};
+    return el("div",{},el("h5",{class:"cre-h5 "+(tom==="ruim"?"bad":"ok"),text:titulo}),
+      rows.length?el("div",{class:"vc-g cr"},...rows.map(card)):el("p",{class:"note",text:"Nenhum criativo com investimento suficiente."}));};
   d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Melhores e piores criativos"}),
       el("small",{text:`${int(atrib)} de ${int(k.ing)} ingressos ligados a um criativo · mínimo ${brl(MIN)} investidos`})),
-    el("div",{class:"cre-grid"},creTable(best,"Melhores · menor CPA qualificado","bom"),creTable(worst,"Piores · maior CPA ou sem venda","ruim")),
+    creCards(best,"Melhores · menor CPA qualificado","bom"),creCards(worst,"Piores · maior CPA ou sem venda","ruim"),
     el("p",{class:"note",style:"margin-top:10px",text:"Ingresso ligado ao criativo pela UTM do formulário que o comprador preencheu antes de pagar. Compradores sem UTM ficam fora deste ranking, então o CPA aqui tende a ser maior que o da praça."})));
 
   // raio de entrega: localização dos conjuntos no Meta e cidade dos compradores na Guru
