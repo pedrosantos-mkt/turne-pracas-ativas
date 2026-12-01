@@ -1097,7 +1097,7 @@ function painelDebriefing(c){
   const vendasBox = ev&&ev.vendas ? [
       kpi("Vendas no evento",int(ev.vendas),""),
       kpi("Cadeiras",int(ev.cadeiras),""),
-      kpi("Ticket médio",brl(div(ev.receita,ev.vendas)),"receita ÷ vendas"),
+      kpi("Ticket médio",brl(div(ev.receita,ev.cadeiras)),"receita ÷ cadeiras"),
       kpi("Receita RGV",brl(ev.receita),"",true),
       kpi("ROAS RGV",div(ev.receita,k.spend)==null?"—":div(ev.receita,k.spend).toLocaleString("pt-BR",{maximumFractionDigits:1})+"x","receita RGV ÷ investimento em mídia"),
       kpi("CAC da venda",brl(div(k.spend,ev.vendas)),"investimento ÷ vendas no evento"),
