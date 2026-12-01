@@ -27,13 +27,17 @@ def ranking(cidades):
 d = json.load(open('data.json'))
 escopos = [d['cidades']] + [[c for c in d['cidades'] if c.get('ciclo') == ci] for ci in {c.get('ciclo') for c in d['cidades']}]
 ids = {a for e in escopos for a in ranking(e)}
-# melhores e piores criativos de cada praça ativa: imagem grande nos cartões (mesmo mínimo da página: 1% do investimento, ao menos R$ 150)
-import datetime as dt
-lim = (dt.date.today() - dt.timedelta(days=3)).isoformat()
+# melhores e piores criativos de cada praça (ativas e encerradas): imagem grande nos cartões.
+# Mesma regra da página: mínimo de 1% do investimento (ao menos R$ 150); 5 melhores por CPA qualificado e 5 piores por CPA.
+# O link da miniatura do Meta expira em alguns dias, então busca de novo a cada atualização.
 for c in d['cidades']:
-  if c['evento'] < lim: continue
   mn = max(150, ((c.get('meta') or {}).get('spend') or 0) * 0.01)
-  ids |= {r['ad'] for r in c.get('criativos') or [] if r.get('ad') and (r.get('spend') or 0) >= mn}
+  cr = [r for r in c.get('criativos') or [] if r.get('ad') and (r.get('spend') or 0) >= mn]
+  cpa = lambda r: r['spend'] / r['ing'] if r.get('ing') else None
+  cacq = lambda r: r['spend'] / r['qual'] if r.get('qual') else None
+  best = sorted([r for r in cr if r.get('ing')], key=lambda r: (cacq(r) or 1e9, cpa(r)))[:5]
+  worst = sorted([r for r in cr if r not in best], key=lambda r: -(cpa(r) if r.get('ing') else 1e9 + r['spend']))[:5]
+  ids |= {r['ad'] for r in best + worst}
 ids = sorted(ids)
 T = META_TOKEN(); img = {}
 for i in range(0, len(ids), 40):
@@ -49,4 +53,4 @@ for i in range(0, len(ids), 40):
     except Exception as e: print(seguro(e)); time.sleep(10)
 d['destaques_img'] = img
 json.dump(d, open('data.json', 'w'), ensure_ascii=False)
-print(len(ids), 'criativos (ranking + praças ativas),', len(img), 'imagens grandes')
+print(len(ids), 'criativos (ranking + melhores e piores de cada praça),', len(img), 'imagens grandes')

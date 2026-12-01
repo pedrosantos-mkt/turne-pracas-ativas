@@ -22,7 +22,7 @@ for (const u of urls) {
   const nome = u.replace(/^https?:\/\//, '').replace(/[^a-z0-9.-]+/gi, '_');
   try {
     await Promise.race([cmd('Page.navigate', { url: /^https?:/.test(u) ? u : 'https://' + u }), espera(20000)]);
-    await espera(6000);   // fontes, imagens e animações de entrada
+    await espera(5000);   // fontes, imagens e animações de entrada
     const r = await Promise.race([cmd('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip: { x: 0, y: 0, width: 390, height: 844, scale: 1 } }), espera(20000)]);
     if (r && r.result) { writeFileSync(`${dir}/${nome}.jpg`, Buffer.from(r.result.data, 'base64')); ok++; }
     else console.log('sem captura:', u);

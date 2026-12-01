@@ -11,14 +11,21 @@ eh_url = lambda u: bool(re.match(r'^(https?://)?[a-z0-9-]+(\.[a-z0-9-]+)+(/|$)',
 d = json.load(open('data.json'))
 hoje = dt.date.today()
 ativas = [c for c in d['cidades'] if dt.date.fromisoformat(c['evento']) >= hoje - dt.timedelta(days=3)]
-urls = sorted({p['nome'] for c in ativas for p in c.get('paginas') or [] if eh_url(p['nome'])})
+urls_at = sorted({p['nome'] for c in ativas for p in c.get('paginas') or [] if eh_url(p['nome'])})
+urls_todas = sorted({p['nome'] for c in d['cidades'] for p in c.get('paginas') or [] if eh_url(p['nome'])})
+arq = lambda u: f"{PASTA}/{nome_arq(u)}.jpg"
 velha = lambda f: not os.path.exists(f) or time.time() - os.path.getmtime(f) > 20 * 3600
-faltam = [u for u in urls if velha(f"{PASTA}/{nome_arq(u)}.jpg")]
+# ativas: foto nova uma vez por dia · encerradas: só a primeira vez (a página pode ter mudado ou saído do ar depois)
+faltam = [u for u in urls_at if velha(arq(u))] + [u for u in urls_todas if u not in urls_at and not os.path.exists(arq(u))]
 if faltam:
+  N = 5; partes = [faltam[i::N] for i in range(N) if faltam[i::N]]
   try:
-    r = subprocess.run(['node', 'captura.mjs', PASTA, *faltam], capture_output=True, text=True, timeout=60 + 40 * len(faltam))
-    print(r.stdout.strip()[-400:], r.stderr.strip()[-300:])
+    ps = [subprocess.Popen(['node', 'captura.mjs', PASTA, *pt], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for pt in partes]
+    for pr, pt in zip(ps, partes):
+      try: out, _ = pr.communicate(timeout=90 + 30 * len(pt)); print(out.strip()[-300:])
+      except subprocess.TimeoutExpired: pr.kill(); print('captura demorou demais; segue com o que já tem')
   except Exception as e: print('captura falhou:', str(e)[:200])
+urls = urls_at
 
 os.makedirs('site/prev', exist_ok=True)
 for f in glob.glob(f'{PASTA}/*.jpg'): shutil.copy2(f, 'site/prev/')
@@ -26,4 +33,4 @@ tem = {os.path.basename(f) for f in glob.glob(f'{PASTA}/*.jpg')}
 d['prev_pag'] = {p['nome']: f"prev/{nome_arq(p['nome'])}.jpg" for c in d['cidades'] for p in c.get('paginas') or []
                  if eh_url(p['nome']) and f"{nome_arq(p['nome'])}.jpg" in tem}
 json.dump(d, open('data.json', 'w'), ensure_ascii=False)
-print(len(urls), 'páginas ativas,', len(faltam), 'capturadas agora,', len(d['prev_pag']), 'com preview')
+print(len(urls_at), 'páginas ativas,', len(urls_todas), 'no ano,', len(faltam), 'capturadas agora,', len(d['prev_pag']), 'com preview')
