@@ -169,6 +169,34 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .goal-bar i{display:block;height:100%;border-radius:99px;background:currentColor}
 .qrow{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .qrow b{color:var(--fg);font-weight:700}
+/* melhores criativos no geral */
+.mc{margin-top:34px;display:flex;flex-direction:column;gap:16px}
+.mc-h{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.mc-h h3{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,3.4vw,36px);margin:4px 0 2px;letter-spacing:-.01em}
+.mc-h p{margin:0;font-size:13px;color:var(--muted)}
+.mc-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.mc-seg button{appearance:none;border:0;background:transparent;color:var(--muted);font:700 13px/1 var(--f-body);padding:11px 16px;cursor:pointer}
+.mc-seg button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
+.mc-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mc-g9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mc-c{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.mc-g3 .mc-c:first-child{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.mc-im{position:relative;height:280px;background:var(--panel-2) center top/cover no-repeat;display:block}
+.mc-rk{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--gold-ink);display:grid;place-items:center;font-weight:800;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.mc-tp{position:absolute;right:12px;top:14px;font-size:10px;font-weight:800;letter-spacing:.12em;background:rgba(0,0,0,.62);color:#f5f3ef;padding:4px 8px;border-radius:99px}
+.mc-bd{padding:15px 17px;display:flex;flex-direction:column;gap:11px;min-width:0;flex:1}
+.mc-nm{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.03em;overflow-wrap:anywhere}
+.mc-kp{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mc-kp span{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mc-kp b{font-family:var(--f-display);font-weight:400;font-size:32px;line-height:1;white-space:nowrap}
+.mc-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid var(--line-soft);padding-top:11px}
+.mc-st div{display:flex;flex-direction:column;gap:2px;min-width:0}.mc-st b{font-size:14.5px;white-space:nowrap}.mc-st span{font-size:11px;color:var(--faint)}
+.mc-ft{font-size:12px;color:var(--faint)}
+.mc-g9 .mc-c{flex-direction:row}.mc-g9 .mc-im{width:140px;height:auto;min-height:180px;flex:none}
+.mc-g9 .mc-rk{width:30px;height:30px;font-size:13px;left:9px;top:9px}.mc-g9 .mc-tp{display:none}
+.mc-g9 .mc-kp b{font-size:24px}.mc-g9 .mc-st{grid-template-columns:1fr 1fr}.mc-g9 .mc-bd{padding:13px;gap:8px}
+@media (max-width:1000px){.mc-g3,.mc-g9{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.mc-g3,.mc-g9{grid-template-columns:1fr}.mc-im{height:240px}}
 .note{font-size:12px;color:var(--faint);line-height:1.5;max-width:70ch}
 
 /* gráfico */
@@ -355,6 +383,7 @@ footer{margin-top:28px;font-size:12px;color:var(--faint);line-height:1.6;max-wid
   <nav class="tabs" id="tabs" aria-label="Rota"></nav>
   <section class="sum" id="sum"></section>
   <section class="grid" id="grid" aria-label="Praças"></section>
+  <section class="mc" id="melhores" aria-label="Melhores criativos"></section>
   <div class="layout" id="layout" hidden>
     <aside class="menu" id="menu" aria-label="Cidades e quadros"></aside>
     <section class="detail" id="detail" aria-live="polite"></section>
@@ -1147,12 +1176,48 @@ function renderGrid(list){
 // abrir uma cidade: some a visão geral, aparece o detalhe com o menu lateral
 function abrirCidade(code){ sel=code; try{history.replaceState(null,"","#"+code);}catch(e){} render(); document.getElementById("layout").scrollIntoView({block:"start"}); }
 function visaoGeral(){ sel=null; try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} fecharMenu(); render(); document.getElementById("grid").scrollIntoView({block:"start"}); }
+// melhores criativos no geral: o mesmo criativo (nome sem a cidade) somado em todas as praças do escopo
+// mesma regra do destaques.py, que busca a imagem grande dos que entram no ranking
+const MC={min:5000,minq:5,top:12}; let mcEscopo="ciclo";
+const TOK_CR=/^(CNE|MV|MQV|MDV|R\d+|PERP?|IMG|VD|FEED|STORY|STORIES|URG|AD\d+|\d{8}|PACK\d+)$/;
+const chaveCr=n=>{const s=(n||"").replace(/\s*[—-]\s*C[óo]pia.*$/,"");
+  const k=(s.match(/[^\[\]]+/g)||[]).map(x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim()).filter(x=>TOK_CR.test(x)).join("|");
+  return k||n||"";};
+function renderMelhores(list){
+  const box=document.getElementById("melhores"), escopo=mcEscopo==="ano"?DATA.cidades:list;
+  const G=new Map();
+  escopo.forEach(c=>(c.criativos||[]).forEach(r=>{ if(r.spend==null) return;
+    const k=chaveCr(r.nome); let g=G.get(k); if(!g){g={k,spend:0,ing:0,qual:0,desq:0,pracas:new Set(),best:null}; G.set(k,g);}
+    g.spend+=r.spend||0; g.ing+=r.ing||0; g.qual+=r.qual||0; g.desq+=r.desq||0; g.pracas.add(c.nome);
+    if(r.ad&&(!g.best||r.spend>g.best.spend)) g.best=r; }));
+  const L=[...G.values()].filter(g=>g.spend>=MC.min&&g.qual>=MC.minq).sort((a,b)=>a.spend/a.qual-b.spend/b.qual).slice(0,MC.top);
+  const seg=el("div",{class:"mc-seg",role:"group","aria-label":"Escopo do ranking"},
+    ...[["ciclo","RGV "+rota],["ano","Ano todo"]].map(([id,lab])=>{const b=el("button",{type:"button","aria-pressed":String(mcEscopo===id),text:lab}); b.onclick=()=>{mcEscopo=id; renderMelhores(list);}; return b;}));
+  const head=el("div",{class:"mc-h"},el("div",{},el("span",{class:"cap",style:"color:var(--gold)",text:mcEscopo==="ano"?"Turnê 2026 · todas as praças":"RGV "+rota+" · praças do ciclo"}),
+      el("h3",{text:"Melhores criativos"}),
+      el("p",{text:`ranking por CPA qualificado · mesmo criativo somado em todas as praças onde rodou · mínimo ${brl(MC.min)} e ${MC.minq} qualificados`})),seg);
+  const card=(g,i)=>{const b=g.best||{}, cpaq=g.spend/g.qual, cpa=div(g.spend,g.ing), pr=[...g.pracas], tq=div(g.qual,g.qual+g.desq);
+    const src=(DATA.destaques_img||{})[b.ad]||b.thumb;
+    const im=el(b.prev?"a":"div",{class:"mc-im",...(b.prev?{href:b.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram"}:{})},
+      el("span",{class:"mc-rk",text:String(i+1)}),el("span",{class:"mc-tp",text:/\|VD(\||$)/.test(g.k)?"VÍDEO":"IMAGEM"}));
+    if(src) im.style.backgroundImage=`url("${src}")`;
+    return el("div",{class:"mc-c"},im,el("div",{class:"mc-bd"},
+      el("div",{class:"mc-nm",text:g.k.split("|").join(" · ")}),
+      el("div",{class:"mc-kp"},el("span",{text:"CPA qualificado"}),el("b",{class:"num "+tone(cpaq,META.cacq),text:brl(cpaq)})),
+      el("div",{class:"mc-st"},...[[int(g.qual),"qualificados"],[int(g.ing),"ingressos"],[g.ing?brl(cpa):"—","CPA geral"],[brl(g.spend),"investido"]].map(([v,l])=>el("div",{},el("b",{class:"num",text:v}),el("span",{text:l})))),
+      el("div",{class:"mc-ft",text:`${pr.length} praça${pr.length>1?"s":""}`+(pr.length<=2?" · "+pr.join(", "):"")+(tq!=null?` · ${pct(tq,0)} qualif.`:"")})));};
+  box.replaceChildren(head,
+    L.length?el("div",{class:"mc-g3"},...L.slice(0,3).map(card)):el("p",{class:"note",text:"Nenhum criativo com investimento e qualificados suficientes neste escopo."}),
+    L.length>3?el("div",{class:"mc-g9"},...L.slice(3).map((g,i)=>card(g,i+3))):"",
+    el("p",{class:"note",text:"Criativo agrupado pelo nome sem a cidade. Ingresso e qualificado ligados ao criativo pela UTM do formulário; compradores sem UTM ficam fora. Clique na imagem para ver o anúncio no Instagram."}));
+}
 function render(){
   const list=DATA.cidades.filter(c=>naAba(c,rota));
   if(sel && !list.find(c=>c.code===sel)) sel=null;
   renderTabs(); renderSum(list);
   const aberta=!!sel;
   document.getElementById("layout").hidden=!aberta; document.getElementById("menu-btn").hidden=!aberta;
+  document.getElementById("melhores").hidden=aberta; if(!aberta) renderMelhores(list);
   renderGrid(list); if(!list.length) document.getElementById("grid").replaceChildren(el("p",{class:"note",text:"Nenhuma praça neste ciclo."}));
   if(aberta) renderCidade();
 }
