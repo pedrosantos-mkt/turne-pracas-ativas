@@ -170,7 +170,9 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .qrow{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .qrow b{color:var(--fg);font-weight:700}
 /* melhores criativos no geral */
-.mc{margin-top:34px;display:flex;flex-direction:column;gap:16px}
+.mc-atalho{appearance:none;margin-left:auto;border:1px solid var(--gold);background:transparent;color:var(--gold);font:700 13px/1 var(--f-body);padding:12px 18px;border-radius:999px;cursor:pointer}
+.mc-atalho:hover{background:var(--gold);color:var(--gold-ink)}
+.mc{scroll-margin-top:16px;margin-top:34px;display:flex;flex-direction:column;gap:16px}
 .mc-h{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
 .mc-h h3{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,3.4vw,36px);margin:4px 0 2px;letter-spacing:-.01em}
 .mc-h p{margin:0;font-size:13px;color:var(--muted)}
@@ -297,7 +299,9 @@ table.raio-t{min-width:420px}
 .vc-l:last-child{border-bottom:0}
 .vc-l.tot{border-top:1px solid var(--gold);padding-top:12px}
 .vc-n{display:flex;flex-direction:column;gap:2px;min-width:0}
-.vc-n b{font-size:13px;overflow-wrap:anywhere}
+.vc-n b,.vc-n a{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.pg-link{color:inherit;font-weight:inherit;text-decoration:underline;text-decoration-color:rgba(var(--gold-rgb),.45);text-underline-offset:3px}
+.pg-link:hover{color:var(--gold)}
 .vc-n small{color:var(--muted);font-size:12px}
 .vc-bar{position:relative;height:12px;border-radius:99px;background:rgba(var(--ink-rgb),.08)}
 .vc-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--gold)}
@@ -455,6 +459,7 @@ function dchip(c){
   return el("span",{class:"dchip"+(d===0?" hoje":""), text: d===0?"HOJE" : d<0? "ENCERRADO" : "D-"+d});
 }
 
+const sel_aberta=()=>!!sel;
 function renderTabs(){
   const t=document.getElementById("tabs");
   const ops=CICLOS.map(r=>[String(r),"RGV "+r+(String(r)===ATUAL?" · atual":"")]).map(([id,lab])=>{
@@ -462,7 +467,9 @@ function renderTabs(){
   });
   const sel=el("select",{class:"tabsel",id:"tabsel"},...ops); sel.value=rota;
   sel.onchange=()=>{rota=sel.value; render();};
-  t.replaceChildren(el("label",{for:"tabsel",text:"Ciclo"}),el("span",{class:"selwrap"},sel));
+  const atalho=el("button",{type:"button",class:"mc-atalho",text:"Melhores criativos ↓"});
+  atalho.onclick=()=>{ document.getElementById("melhores").scrollIntoView({behavior:"smooth",block:"start"}); };
+  t.replaceChildren(el("label",{for:"tabsel",text:"Ciclo"}),el("span",{class:"selwrap"},sel),sel_aberta()?"":atalho);
 }
 
 function renderSum(list){
@@ -948,7 +955,7 @@ function renderDetail(c){
 const vchk=r=>r.lpv?(r.ic||0)/r.lpv:null;
   const pt=sumRows(c.paginas), px=rowCalc(pt);
   const pgb=el("tbody");
-  c.paginas.forEach(r=>{const x=rowCalc(r);pgb.append(el("tr",{},el("td",{class:"pg",text:r.nome}),
+  c.paginas.forEach(r=>{const x=rowCalc(r);pgb.append(el("tr",{},el("td",{class:"pg"},linkPagina(r.nome,r.nome)),
     cell(int(x.ing)),cell(int(x.q)),cell(pct(x.tx,0)),cell(pct(x.conv,1)),cell(pct(vchk(r),1),tone(vchk(r),META_F.chk,false)),cell(pct(x.connect,0),"sep"),cell(money(x.sp)),cell(brl(x.cpa)),cell(brl(x.cacq))));});
   d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Páginas que rodaram"}),el("small",{text:"investimento pela URL do anúncio · ingressos pela página do formulário"})),
     el("div",{class:"kpis",style:"grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px"},
@@ -963,13 +970,13 @@ const vchk=r=>r.lpv?(r.ic||0)/r.lpv:null;
   const vp=c.paginas.filter(r=>r.lpv>0).sort((a,b)=>b.lpv-a.lpv);
   if(vp.length){
     const esc=Math.max(META_F.chk*1.5,...vp.map(vchk));
-    const linhaVC=(nome,r,cls)=>{const t=vchk(r), tn=tone(t,META_F.chk,false);
+    const linhaVC=(nome,r,cls,url)=>{const t=vchk(r), tn=tone(t,META_F.chk,false);
       return el("div",{class:"vc-l "+(cls||"")},
-        el("div",{class:"vc-n"},el("b",{text:nome}),el("small",{text:`${int(r.lpv)} visitas → ${int(r.ic||0)} checkouts`})),
+        el("div",{class:"vc-n"},linkPagina(nome,url),el("small",{text:`${int(r.lpv)} visitas → ${int(r.ic||0)} checkouts`})),
         el("div",{class:"vc-bar"},el("i",{class:tn,style:`width:${(t/esc*100).toFixed(1)}%`}),el("u",{style:`left:${(META_F.chk/esc*100).toFixed(1)}%`,title:"meta 12%"})),
         el("b",{class:"num vc-t "+tn,text:pct(t,1)}));};
     d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Visita → checkout por página"}),el("small",{text:"checkouts iniciados ÷ visitas na página, pelo Meta · linha = meta 12%"})),
-      el("div",{class:"vc"},...vp.map(r=>linhaVC(r.nome.replace(/^turnemaquinadevendas\.com\.br/,""),r)),linhaVC("Total",pt,"tot"))));
+      el("div",{class:"vc"},...vp.map(r=>linhaVC(r.nome.replace(/^turnemaquinadevendas\.com\.br/,""),r,"",r.nome)),linhaVC("Total",pt,"tot"))));
   }
 
   // melhores e piores criativos
@@ -1211,6 +1218,9 @@ function renderMelhores(list){
     L.length>3?el("div",{class:"mc-g9"},...L.slice(3).map((g,i)=>card(g,i+3))):"",
     el("p",{class:"note",text:"Criativo agrupado pelo nome sem a cidade. Ingresso e qualificado ligados ao criativo pela UTM do formulário; compradores sem UTM ficam fora. Clique na imagem para ver o anúncio no Instagram."}));
 }
+// nome da página vira link para abrir a página (quando é um endereço)
+const linkPagina=(txt,url)=>{const u=String(url||"").trim(); const ok=/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(u.replace(/^https?:\/\//,""));
+  return ok? el("a",{class:"pg-link",href:/^https?:/.test(u)?u:"https://"+u,target:"_blank",rel:"noopener",title:"Abrir a página",text:txt}) : el("b",{text:txt});};
 function render(){
   const list=DATA.cidades.filter(c=>naAba(c,rota));
   if(sel && !list.find(c=>c.code===sel)) sel=null;
