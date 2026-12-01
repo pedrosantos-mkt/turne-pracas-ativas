@@ -332,6 +332,20 @@ table.raio-t{min-width:420px}
 .vc-bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg);opacity:.6}
 .vc-t{text-align:right;font-size:18px}
 @media (max-width:640px){.vc-l{grid-template-columns:minmax(0,1fr) 60px}.vc-bar{grid-column:1/-1;grid-row:2}}
+.dbf-hero{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px;margin:14px 0}
+.dbf-hc{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dbf-hc b{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,3.2vw,40px);line-height:1.05;white-space:nowrap}
+.dbf-hc.main{border-color:var(--gold);background:linear-gradient(160deg,rgba(var(--gold-rgb),.16),var(--panel-2))}
+.dbf-hc.main b{font-size:clamp(34px,4vw,50px)}.dbf-hc small{color:var(--faint);font-size:12px}
+.dbf-hc .g{color:var(--gold)}
+.dbf-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:2px}
+.dbf-col{border:1px solid var(--line-soft);border-radius:16px;overflow:hidden;min-width:0}
+.dbf-col h6{margin:0;padding:12px 16px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);background:rgba(var(--shade-rgb),.2)}
+.dbf-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 16px;border-top:1px solid var(--line-soft);font-size:13.5px}
+.dbf-row>span{color:var(--muted)}.dbf-row b{font-size:15px;text-align:right}.dbf-row b small{margin-left:6px;font-weight:500;font-size:12px;color:var(--faint)}
+.dbf-espera{margin:12px 0}
+@media (max-width:1000px){.dbf-hero{grid-template-columns:1fr 1fr}.dbf-cols{grid-template-columns:1fr}}
+@media (max-width:560px){.dbf-hero{grid-template-columns:1fr}}
 .dbf-g{margin-top:14px}
 .dbf .kpi b{font-size:26px;white-space:nowrap}
 .dbf-g h5{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -1091,43 +1105,43 @@ function painelDebriefing(c){
   const lido=ck && (ck.cancelados||0)<=ck.pago.emitidos+ck.cortesia.emitidos && ck.pago.emitidos+ck.cortesia.emitidos>=20;
   const pres=lido?ck.pago.presentes+ck.cortesia.presentes:null;
   const tx=x=>x&&x.emitidos?x.presentes/x.emitidos:null;
-  const grupo=(t,...ks)=>el("div",{class:"dbf-g"},el("h5",{text:t}),el("div",{class:"kpis"},...ks));
-  const ev=pl&&pl.evento, dp=pl&&pl.depois;
-  const cpr=ck&&ck.compradores, salaC=cpr?cpr.qual.presentes+cpr.desq.presentes+cpr.semcp.presentes:0;
-  const vendasBox = ev&&ev.vendas ? [
-      kpi("Vendas no evento",int(ev.vendas),""),
-      kpi("Cadeiras",int(ev.cadeiras),""),
-      kpi("Ticket médio",brl(div(ev.receita,ev.cadeiras)),"receita ÷ cadeiras"),
-      kpi("Receita RGV",brl(ev.receita),"",true),
-      kpi("ROAS RGV",div(ev.receita,k.spend)==null?"—":div(ev.receita,k.spend).toLocaleString("pt-BR",{maximumFractionDigits:1})+"x","receita RGV ÷ investimento em mídia"),
-      kpi("CAC da venda",brl(div(k.spend,ev.vendas)),"investimento ÷ vendas no evento"),
-      kpi("Conversão do evento",pct(pres?ev.vendas/pres:null,1),pres?`vendas ÷ ${int(pres)} pessoas presentes`:"sem check-in lido"),
-      kpi("Depois do evento",dp&&dp.vendas?brl(dp.receita):"—",dp&&dp.vendas?`${int(dp.vendas)} venda${dp.vendas===1?"":"s"} · ${int(dp.cadeiras)} cadeira${dp.cadeiras===1?"":"s"} · resgate/outras ações`:"nenhuma venda de resgate com esta cidade")
-    ] : null;
+  const ev=pl&&pl.evento, dp=pl&&pl.depois, temV=!!(ev&&ev.vendas);
+  const cpr=lido&&ck.compradores, salaC=cpr?cpr.qual.presentes+cpr.desq.presentes+cpr.semcp.presentes:0;
+  const cap=metaDe(c).ingressos, roas=temV?div(ev.receita,k.spend):null;
+  const hc=(lab,v,sub,cls,main)=>el("div",{class:"dbf-hc"+(main?" main":"")},el("span",{class:"cap",text:lab}),el("b",{class:"num "+(cls||""),text:v}),el("small",{text:sub}));
+  const linha=(lab,v,sub,cls)=>el("div",{class:"dbf-row"},el("span",{text:lab}),el("b",{class:"num "+(cls||"")},v,sub?el("small",{text:sub}):null));
+  const col=(tit,...rows)=>el("div",{class:"dbf-col"},el("h6",{text:tit}),...rows.filter(Boolean));
+  const espera=!("planilha" in c) ? "Vendas da planilha comercial ainda não carregadas nesta atualização."
+    : -k.dRest<=3 ? `Aguardando o lançamento das vendas na planilha comercial (confere até ${dBR(new Date(new Date(c.evento+"T12:00:00").getTime()+3*864e5).toISOString().slice(0,10))}).`
+    : "Nenhuma venda no evento com esta cidade na coluna L da planilha comercial (a cidade passou a ser anotada a partir do RGV 44).";
+  const placar=temV ? el("div",{class:"dbf-hero"},
+      hc("Receita RGV",brl(ev.receita),`${int(ev.vendas)} venda${ev.vendas===1?"":"s"} · ${int(ev.cadeiras)} cadeira${ev.cadeiras===1?"":"s"} · ticket médio ${brl(div(ev.receita,ev.cadeiras))} por cadeira`,"g",true),
+      hc("ROAS RGV",roas==null?"—":roas.toLocaleString("pt-BR",{maximumFractionDigits:1})+"x",`receita ÷ ${brl(k.spend)} de mídia`,roas==null?"":roas>=1?"ok":"bad"),
+      hc("CAC da venda",brl(div(k.spend,ev.vendas)),"investimento ÷ vendas no evento"),
+      hc("Conversão da sala",pct(pres?ev.vendas/pres:null,1),pres?`${int(ev.vendas)} vendas ÷ ${int(pres)} presentes`:"sem check-in lido"))
+    : el("p",{class:"note dbf-espera",text:espera});
   return el("div",{class:"dbf"},
     el("div",{class:"sec-t"},el("h4",{text:"Debriefing pós-evento"}),el("small",{text:"mídia do Meta · ingressos e qualificação da Guru · check-in dos e-tickets · vendas RGV da Planilha Comercial (aba Vendas, cidade na coluna L)"})),
-    grupo("Mídia e ingressos",
-      kpi("Investimento",brl(k.spend),"Meta Ads da praça"),
-      kpi("Ingressos vendidos",int(k.ing),`+ ${int(k.cort)} cortesias`),
-      kpi("CAC do ingresso",brl(k.cac),"investimento ÷ ingressos vendidos"),
-      kpi("Qualificados",int(k.qual),`${pct(k.txq,0)} das vendas (CP2/CP3)`)),
-    grupo("Evento",
-      kpi("Pessoas presentes",int(pres),lido?`${int(ck.pago.presentes)} pagos + ${int(ck.cortesia.presentes)} cortesias`:"check-in não lido na portaria"),
-      kpi("Comparecimento pago",pct(lido?tx(ck.pago):null,0),lido?`${int(ck.pago.presentes)} de ${int(ck.pago.emitidos)} e-tickets`:"—"),
-      kpi("Comparecimento cortesia",pct(lido?tx(ck.cortesia):null,0),lido?`${int(ck.cortesia.presentes)} de ${int(ck.cortesia.emitidos)} e-tickets`:"—"),
-      kpi("Ocupação",pct(pres!=null?pres/metaDe(c).ingressos:null,0),`presentes ÷ capacidade (${int(metaDe(c).ingressos)})`)),
-    lido&&cpr ? grupo("Compradores no evento",
-      kpi("Qualificados presentes",int(cpr.qual.presentes),`${int(cpr.qual.presentes)} de ${int(cpr.qual.total)} compradores CP2/CP3 · ${pct(div(cpr.qual.presentes,cpr.qual.total),0)}`,true),
-      kpi("CP1 presentes",int(cpr.desq.presentes),`${int(cpr.desq.presentes)} de ${int(cpr.desq.total)} compradores CP1 · ${pct(div(cpr.desq.presentes,cpr.desq.total),0)}`),
-      kpi("Qualificados na sala",pct(div(cpr.qual.presentes,salaC),0),`dos ${int(salaC)} compradores presentes`),
-      kpi("Vendas ÷ qualificados presentes",pct(ev&&ev.vendas&&cpr.qual.presentes?ev.vendas/cpr.qual.presentes:null,0),ev&&ev.vendas?`${int(ev.vendas)} vendas RGV`:"sem vendas na planilha")) : null,
-    vendasBox ? grupo("Vendas RGV",...vendasBox)
-      : !("planilha" in c) ? el("div",{class:"dbf-g"},el("h5",{text:"Vendas RGV"}),el("p",{class:"note",text:"Vendas da planilha comercial ainda não carregadas nesta atualização."}))
-      : el("div",{class:"dbf-g"},el("h5",{text:"Vendas RGV"}),el("p",{class:"note",text: dp&&dp.vendas
-          ? `Nenhuma venda no evento com esta cidade na coluna L; ${int(dp.vendas)} venda(s) depois do evento (resgate/outras ações), ${brl(dp.receita)}.`
-          : -k.dRest<=3 ? `Aguardando o lançamento das vendas na planilha comercial (confere até ${dBR(new Date(new Date(c.evento+"T12:00:00").getTime()+3*864e5).toISOString().slice(0,10))}).`
-          : "Nenhuma venda com esta cidade na coluna L da planilha comercial (a cidade passou a ser anotada a partir do RGV 44)."})));
+    placar,
+    el("div",{class:"dbf-cols"},
+      col("Antes · mídia e ingressos",
+        linha("Investimento",brl(k.spend)),
+        linha("Ingressos vendidos",int(k.ing),`+${int(k.cort)} cortesias`),
+        linha("CAC do ingresso",brl(k.cac),"",tone(k.cac,metasDe(c).cac)),
+        linha("Qualificados (CP2/CP3)",int(k.qual),pct(k.txq,0))),
+      col("Durante · quem foi",
+        linha("Pessoas presentes",lido?int(pres):"—",lido?`${pct(pres/cap,0)} da capacidade (${int(cap)})`:"check-in não lido"),
+        linha("Comparecimento pago",pct(lido?tx(ck.pago):null,0),lido?`${int(ck.pago.presentes)} de ${int(ck.pago.emitidos)}`:""),
+        linha("Comparecimento cortesia",pct(lido?tx(ck.cortesia):null,0),lido?`${int(ck.cortesia.presentes)} de ${int(ck.cortesia.emitidos)}`:"",lido&&tx(ck.cortesia)<.4?"bad":""),
+        cpr?linha("Qualificados presentes",int(cpr.qual.presentes),`${pct(div(cpr.qual.presentes,cpr.qual.total),0)} dos ${int(cpr.qual.total)} CP2/CP3`):null,
+        cpr?linha("CP1 presentes",int(cpr.desq.presentes),`${pct(div(cpr.desq.presentes,cpr.desq.total),0)} dos ${int(cpr.desq.total)} CP1`):null),
+      col("Depois · vendas RGV",
+        linha("Vendas no evento",temV?int(ev.vendas):"—",temV?`${int(ev.cadeiras)} cadeiras`:""),
+        cpr?linha("Vendas ÷ qualif. presentes",pct(temV&&cpr.qual.presentes?ev.vendas/cpr.qual.presentes:null,0)):null,
+        cpr?linha("Qualificados na sala",pct(div(cpr.qual.presentes,salaC),0),`de ${int(salaC)} compradores`):null,
+        linha("Vendas depois do evento",dp&&dp.vendas?brl(dp.receita):"—",dp&&dp.vendas?`${int(dp.vendas)} venda${dp.vendas===1?"":"s"} · ${int(dp.cadeiras)} cad.`:"resgate e outras ações"))));
 }
+
 
 // comparecimento da praça: check-in dos e-tickets da Guru, a partir do dia seguinte ao evento
 function painelComparecimento(c){
