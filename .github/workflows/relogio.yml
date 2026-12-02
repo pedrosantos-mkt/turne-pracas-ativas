@@ -1,0 +1,57 @@
+name: Relógio da atualização
+
+# O agendamento (schedule) do GitHub parou de disparar com regularidade desde 30/11.
+# Este relógio não depende dele: espera até o próximo horário, dispara o "Atualizar dashboard"
+# e dispara a si mesmo de novo (disparos feitos com o GITHUB_TOKEN via workflow_dispatch criam execuções novas).
+# Horários (UTC): 0, 9, 12, 15, 18 e 21h07 = 21h, 6h, 9h, 12h, 15h e 18h de Brasília.
+# Repositório público: minutos de Actions são gratuitos, então ficar esperando não custa nada.
+# O schedule abaixo só serve para religar o relógio se a corrente quebrar; o concurrency mantém um relógio só.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '37 */2 * * *'
+
+concurrency:
+  group: relogio
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  relogio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Esperar o próximo horário e disparar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          agora=$(date -u +%s)
+          prox=$(python3 - <<'EOF'
+          import datetime as dt
+          n = dt.datetime.now(dt.timezone.utc)
+          for dia in range(3):
+            for h in (0, 9, 12, 15, 18, 21):
+              t = (n + dt.timedelta(days=dia)).replace(hour=h, minute=7, second=0, microsecond=0)
+              if t > n + dt.timedelta(minutes=2):
+                print(int(t.timestamp())); raise SystemExit
+          EOF
+          )
+          espera=$((prox - agora)); max=$((5 * 3600 + 30 * 60))
+          echo "próximo horário: $(date -u -d @$prox) · espera ${espera}s"
+          if [ "$espera" -gt "$max" ]; then
+            sleep "$max"
+          else
+            sleep "$espera"
+            gh workflow run atualizar.yml -R "$REPO" && echo "atualização disparada"
+          fi
+      - name: Religar o relógio
+        if: ${{ !cancelled() }}   # cancelar à mão desliga a corrente (o schedule religa em até 2h)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run relogio.yml -R "$REPO"
