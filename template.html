@@ -1291,7 +1291,7 @@ function proximaAtualizacao(){
 }
 function carimbo(){ document.getElementById("stamp").textContent="Atualizado em "+DATA.gerado+" · próxima atualização "+proximaAtualizacao(); }
 carimbo(); setInterval(carimbo,60000);
-const words=DATA.cidades.filter(c=>c.k.dRest>=0).map(c=>c.nome.toUpperCase()+" "+dBR(c.evento));
+const words=DATA.cidades.filter(c=>c.k.dRest>=0&&!cancelada(c)).map(c=>c.nome.toUpperCase()+" "+dBR(c.evento));
 document.getElementById("ticker").replaceChildren(...[...words,...words].map(w=>el("span",{text:w})));
 render();
 
