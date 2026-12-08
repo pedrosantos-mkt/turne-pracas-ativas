@@ -63,7 +63,7 @@ for code,pr in PR.items():
   bm=BM.get(code,{}); bt=bm.get('total',{}); bd=bm.get('dia',{})
   bm_tot={'cpm':f_(bt,'cpm'),'ctr_link':f_(bt,'inline_link_click_ctr',100),'ctr_all':f_(bt,'ctr',100),'cpc':f_(bt,'cost_per_inline_link_click')}
   out.append({'code':code,'nome':nome,'uf':uf,'evento':ev,'rota':rota,'inicio':start,
-    'meta':{k2:round(v,2) for k2,v in m.items()},'guru':{k2:round(v,2) for k2,v in s.items()},
+    'meta':{**dict.fromkeys(('spend','imp','clk','lpv','ic','pur'),0),**{k2:round(v,2) for k2,v in m.items()}},'guru':{k2:round(v,2) for k2,v in s.items()},
     'cargos':sorted([{'cargo':k2,**v} for k2,v in cargos.items()],key=lambda r:-r['vendas']),'bm':bm_tot,'daily':[[d,round(daily[d][0],2)]+[round(v,2) for v in daily[d][1:]]+[f_(bd.get(d,{}),'cpm'),f_(bd.get(d,{}),'inline_link_click_ctr',100),f_(bd.get(d,{}),'ctr',100)] for d in days],'camps':sorted(camps,key=lambda c:(-c['spend'],-c['ing'])),'camps_extra':extra})
 json.dump({'gerado':dt.datetime.now().strftime('%d/%m/%Y %H:%M'),'cidades':out},open('data.json','w'),ensure_ascii=False)
 for c in out: print(c['nome'],round(c['meta']['spend']),c['guru'],len(c['daily']),c['inicio'])

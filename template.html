@@ -911,12 +911,12 @@ function renderDetail(c){
     fxPassagem(pct(k.chk,1),"Visita → checkout",pctM(MT.chk),tone(k.chk,MT.chk,false)),
     fxEtapa("Checkouts",int(k.ic),{alt:176,cs:["Custo/checkout ",el("br"),B(brl(div(k.spend,k.ic)))]}),
     fxPassagem(pct(conv,0),"Conversão",pctM(MT.conv),tone(conv,MT.conv,false)),
-    fxEtapa("Ingressos",int(k.ing),{t:tone(k.ing,metaIng,false),alt:176,mt:[el("span",{},"meta ",B(int(metaIng))),el("span",{text:pct(div(k.ing,metaIng),0)})]}),
+    fxEtapa("Produtos vendidos",int(k.vendas),{t:tone(k.vendas,metaIng,false),alt:176,cs:[B(int(k.ing))," ingressos"],mt:[el("span",{},"meta ",B(int(metaIng))),el("span",{text:pct(div(k.vendas,metaIng),0)})]}),
     fxPassagem(pct(k.txq,0),"Qualificação","50%",tone(k.txq,META.qual,false)),
     fxEtapa("Qualificados",int(k.qual),{t:tone(k.qual,metaQ,false),alt:176,mt:[el("span",{},"meta ",B(int(metaQ))),el("span",{text:pct(div(k.qual,metaQ),0)})]}));
   const fxRedesenha=()=>fxFaixas(f); requestAnimationFrame(fxRedesenha); setTimeout(fxRedesenha,250); document.fonts&&document.fonts.ready.then(fxRedesenha);
   if(window.ResizeObserver) new ResizeObserver(fxRedesenha).observe(f);
-  d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Funil da praça"}),el("small",{text:"Meta Ads até checkout; vendas, ingressos e qualificação pela Guru · conversão = vendas ÷ checkouts"})),f));
+  d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Funil da praça"}),el("small",{text:"Meta Ads até checkout; produtos vendidos, ingressos e qualificação pela Guru · conversão = produtos ÷ checkouts · qualificação = qualificados ÷ produtos"})),f));
 
   // kpis
   d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Resultado"})),
