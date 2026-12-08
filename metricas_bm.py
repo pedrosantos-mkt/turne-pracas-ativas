@@ -15,6 +15,7 @@ def get(p):
   return out
 res={}
 for code,p in P.items():
+  if not p['campanhas']: res[code]={'total':{},'dia':{}}; continue   # praça planejada, ainda sem campanha
   filtro=json.dumps([{'field':'campaign.id','operator':'IN','value':p['campanhas']}])
   tot=get({'level':'account','date_preset':'maximum','fields':F,'filtering':filtro})
   dia=get({'level':'account','date_preset':'maximum','time_increment':1,'limit':500,'fields':F,'filtering':filtro})

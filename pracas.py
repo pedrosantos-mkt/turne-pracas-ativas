@@ -25,7 +25,7 @@ NOMES = {'MANAUS': ('Manaus', 'AM'), 'BELEM': ('Belém', 'PA'), 'SINOP': ('Sinop
   'LONDRINA': ('Londrina', 'PR'), 'MARINGA': ('Maringá', 'PR'), 'CASCAVEL': ('Cascavel', 'PR'), 'VITORIA': ('Vitória', 'ES'),
   'UBERLANDIA': ('Uberlândia', 'MG'), 'PORTOALEGRE': ('Porto Alegre', 'RS'), 'SANTAMARIA': ('Santa Maria', 'RS'),
   'CAXIASDOSUL': ('Caxias do Sul', 'RS'), 'POUSOALEGRE': ('Pouso Alegre', 'MG'), 'PASSOFUNDO': ('Passo Fundo', 'RS'),
-  'CRICIUMA': ('Criciúma', 'SC'), 'FLORIANOPOLIS': ('Florianópolis', 'SC'), 'JOINVILLE': ('Joinville', 'SC'),
+  'CRICIUMA': ('Criciúma', 'SC'), 'IPATINGA': ('Ipatinga', 'MG'), 'FLORIANOPOLIS': ('Florianópolis', 'SC'), 'JOINVILLE': ('Joinville', 'SC'),
   'RONDONOPOLIS': ('Rondonópolis', 'MT'), 'RIOBRANCO': ('Rio Branco', 'AC'), 'DOURADOS': ('Dourados', 'MS'), 'CARUARU': ('Caruaru', 'PE'),
   'RIODEJANEIRO': ('Rio de Janeiro', 'RJ'), 'PONTAGROSSA': ('Ponta Grossa', 'PR'), 'CURITIBA': ('Curitiba', 'PR'),
   'PETROLINA': ('Petrolina', 'PE'), 'FEIRADESANTANA': ('Feira de Santana', 'BA'), 'JUIZDEFORA': ('Juiz de Fora', 'MG'),
@@ -51,7 +51,7 @@ def parse(nome):
 CICLOS = [(37, '2025-11-04', '2025-12-10'), (38, '2025-12-11', '2026-02-02'), (39, '2026-02-03', '2026-03-23'),
   (40, '2026-03-24', '2026-04-27'), (41, '2026-04-28', '2026-06-08'), (42, '2026-06-09', '2026-07-21'),
   (43, '2026-07-22', '2026-08-24'), (44, '2026-08-25', '2026-09-28'), (45, '2026-09-29', '2026-11-03'),
-  (46, '2026-11-04', '2026-12-08')]
+  (46, '2026-11-04', '2026-12-08'), (47, '2026-12-09', '2027-02-28')]
 def ciclo_de(iso):
   return next((n for n, a, b in CICLOS if a <= iso <= b), None)
 
@@ -59,6 +59,11 @@ def ciclo_de(iso):
 INICIO_ANO = '2026-01-01'
 CANON = {'BALNEARIO': 'BALNEARIOCAMBORIU'}   # mesma cidade escrita de outro jeito no nome da campanha
 FORA = {'REMARKETING'}
+# praças da agenda que ainda não têm campanha no Meta: aparecem no painel desde já e ganham os dados quando a campanha
+# for criada (a campanha com a mesma cidade e data até 20 dias de distância vira o mesmo evento)
+PLANEJADAS = [('IMPERATRIZ', '2027-01-11', 47), ('GOIANIA', '2027-01-12', 47), ('IPATINGA', '2027-01-13', 47),
+  ('JUIZDEFORA', '2027-01-14', 47), ('POUSOALEGRE', '2027-01-15', 47), ('UBERLANDIA', '2027-02-22', 47),
+  ('MARINGA', '2027-02-23', 47), ('SALVADOR', '2027-02-24', 47), ('FEIRADESANTANA', '2027-02-25', 47), ('FORTALEZA', '2027-02-26', 47)]
 
 def data_evento(ddmm, ref):
   """data do evento 'DD/MM' perto da data de referência (início da campanha ou hoje)"""
@@ -101,6 +106,10 @@ def todas_pracas(campanhas, hoje=None):
     if alvo:
       e = evs[(cid, alvo[0])]; e['campanhas'].append(c['id'])
       if c.get('effective_status') == 'ACTIVE': e['ativa'] = True
+  for cid, iso, rota in PLANEJADAS:
+    ev = dt.date.fromisoformat(iso)
+    if not any(ci == cid and abs((e2 - ev).days) <= 20 for ci, e2 in evs):
+      evs[(cid, ev)] = {'rota': rota, 'campanhas': [], 'ativa': False}
   out = {}
   for (cid, ev), e in sorted(evs.items(), key=lambda kv: kv[0][1]):
     nome, uf = NOMES.get(cid, (cid.title(), ''))
