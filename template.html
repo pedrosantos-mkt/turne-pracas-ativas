@@ -86,6 +86,7 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .city-h p{margin:2px 0 0;font-size:12px;color:var(--muted)}
 .dchip{font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold);white-space:nowrap}
 .dchip.cancel{background:rgba(239,107,91,.16);color:var(--bad)}
+.dchip.fim{background:rgba(var(--bad-rgb),.16);color:var(--bad)}
 .city.cancelada{border-style:dashed}
 .dchip.hoje{background:var(--gold);color:var(--gold-ink)}
 .city-cap{display:flex;flex-direction:column;gap:6px}
@@ -493,7 +494,7 @@ const cancelada=c=>!!CANCELADAS[c.code];
 function dchip(c){
   const d=c.k.dRest;
   if(cancelada(c)) return el("span",{class:"dchip cancel",text:"CANCELADO"});
-  return el("span",{class:"dchip"+(d===0?" hoje":""), text: d===0?"HOJE" : d<0? "ENCERRADO" : "D-"+d});
+  return el("span",{class:"dchip"+(d===0?" hoje":d<0?" fim":""), text: d===0?"HOJE" : d<0? "ENCERRADO" : "D-"+d});
 }
 
 const sel_aberta=()=>!!sel;
