@@ -14,6 +14,8 @@ def A(row,t,key='actions'):
 CA={}; exec(open('attrib.py').read(),CA)
 CA['id2cid']={r['adset_id']:cid for cid,rows in CA['adsets'].items() for r in rows}
 exec(open('camp_attr.py').read(),CA)
+# faixas de faturamento do formulário (HubSpot annualrevenue), da menor para a maior
+ORDEM_FAT=['Menor que 100 mil por mês','100 mil a 200 mil por mês','200 mil a 499 mil por mês','500 mil a 999 mil por mês','1 milhão a 3 milhões por mês','3 milhões a 6 milhões por mês','Maior que 6 milhões por mês','Sem resposta']
 out=[]
 for code,pr in PR.items():
   nome,uf,ev,rota=pr['nome'],pr['uf'],pr['evento'],pr['rota']
@@ -28,7 +30,7 @@ for code,pr in PR.items():
     for row in v['daily'] or []:
       dd=daily[row['date_start']]; dd[0]+=float(row['spend']); dd[6]+=int(row.get('inline_link_clicks',0)); dd[7]+=A(row,'landing_page_view'); dd[8]+=int(row.get('impressions',0))
     if cm['spend']>0: camps.append({'id':cid,'name':v['name'],'status':v['status'],'spend':round(cm['spend'],2),'lpv':int(cm['lpv']),'pur':int(cm['pur'])})
-  s=collections.Counter(); cargos=collections.defaultdict(collections.Counter)
+  s=collections.Counter(); cargos=collections.defaultdict(collections.Counter); fats=collections.defaultdict(collections.Counter)
   ing_c=collections.Counter(); fora=collections.Counter()
   for x in g:
     if x['status']!='approved': continue
@@ -50,6 +52,8 @@ for code,pr in PR.items():
     s[f't_{tp}_{cls_}']+=1
     s[cls_]+=1  # qualificação por comprador (venda), não por ingresso: o 2º ingresso do duplo não declarou faturamento
     cargos[cg][cls_]+=1; cargos[cg]['vendas']+=1
+    fb=hs.get((x['contact'].get('email') or '').lower().strip(),{}).get('annualrevenue') or 'Sem resposta'
+    fats[fb][cls_]+=1; fats[fb]['vendas']+=1
     cid_,fora_=CA['camp_of']((x['contact'].get('email') or '').lower().strip(),code,x['dates']['confirmed_at'],x.get('trackings'))
     if cid_: ing_c[cid_]+=qty
     else: fora[fora_ or '']+=qty
@@ -64,6 +68,6 @@ for code,pr in PR.items():
   bm_tot={'cpm':f_(bt,'cpm'),'ctr_link':f_(bt,'inline_link_click_ctr',100),'ctr_all':f_(bt,'ctr',100),'cpc':f_(bt,'cost_per_inline_link_click')}
   out.append({'code':code,'nome':nome,'uf':uf,'evento':ev,'rota':rota,'inicio':start,
     'meta':{**dict.fromkeys(('spend','imp','clk','lpv','ic','pur'),0),**{k2:round(v,2) for k2,v in m.items()}},'guru':{k2:round(v,2) for k2,v in s.items()},
-    'cargos':sorted([{'cargo':k2,**v} for k2,v in cargos.items()],key=lambda r:-r['vendas']),'bm':bm_tot,'daily':[[d,round(daily[d][0],2)]+[round(v,2) for v in daily[d][1:]]+[f_(bd.get(d,{}),'cpm'),f_(bd.get(d,{}),'inline_link_click_ctr',100),f_(bd.get(d,{}),'ctr',100)] for d in days],'camps':sorted(camps,key=lambda c:(-c['spend'],-c['ing'])),'camps_extra':extra})
+    'cargos':sorted([{'cargo':k2,**v} for k2,v in cargos.items()],key=lambda r:-r['vendas']),'faturamento':sorted([{'faixa':k2,**v} for k2,v in fats.items()],key=lambda r:ORDEM_FAT.index(r['faixa']) if r['faixa'] in ORDEM_FAT else 99),'bm':bm_tot,'daily':[[d,round(daily[d][0],2)]+[round(v,2) for v in daily[d][1:]]+[f_(bd.get(d,{}),'cpm'),f_(bd.get(d,{}),'inline_link_click_ctr',100),f_(bd.get(d,{}),'ctr',100)] for d in days],'camps':sorted(camps,key=lambda c:(-c['spend'],-c['ing'])),'camps_extra':extra})
 json.dump({'gerado':dt.datetime.now().strftime('%d/%m/%Y %H:%M'),'cidades':out},open('data.json','w'),ensure_ascii=False)
 for c in out: print(c['nome'],round(c['meta']['spend']),c['guru'],len(c['daily']),c['inicio'])

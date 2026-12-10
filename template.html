@@ -974,6 +974,27 @@ function renderDetail(c){
       el("div",{class:"lg"},el("span",{},el("i",{style:"background:var(--gold)"}),"CP2/CP3"),el("span",{},el("i",{style:"background:rgba(var(--ink-rgb),.28)"}),"CP1"),el("span",{},el("i",{style:"background:rgba(var(--ink-rgb),.1);outline:1px solid rgba(var(--ink-rgb),.2)"}),"Sem CP"))),
     hb, el("p",{class:"note",style:"margin-top:10px",text:"Cargo respondido no formulário do HubSpot, por venda paga. Barra = compradores do cargo; à direita, total, % das vendas e qualificação (CP2/CP3 sobre os que têm CP)."})));
 
+  // faturamento dos compradores — mesmo formato do cargo, faixas da menor para a maior
+  if((c.faturamento||[]).length){
+    const FX={"Menor que 100 mil por mês":"Até R$ 100 mil/mês","100 mil a 200 mil por mês":"R$ 100–200 mil/mês","200 mil a 499 mil por mês":"R$ 200–499 mil/mês",
+      "500 mil a 999 mil por mês":"R$ 500–999 mil/mês","1 milhão a 3 milhões por mês":"R$ 1–3 mi/mês","3 milhões a 6 milhões por mês":"R$ 3–6 mi/mês","Maior que 6 milhões por mês":"Acima de R$ 6 mi/mês"};
+    const totF=c.faturamento.reduce((a,r)=>a+r.vendas,0), maxF=Math.max(1,...c.faturamento.map(r=>r.vendas)), fb=el("div",{class:"hbars"});
+    c.faturamento.forEach(r=>{
+      const q=r.qual||0, dq=r.desq||0, sc=r.semcp||0, w=r.vendas/maxF*100;
+      fb.append(el("div",{class:"hrow",title:`${r.faixa}: ${q} CP2/CP3 · ${dq} CP1 · ${sc} sem CP`},
+        el("span",{class:"hlab",text:FX[r.faixa]||r.faixa}),
+        el("div",{class:"htrack"},el("div",{class:"bar",style:`width:${w}%;height:22px;border-radius:5px`},
+          q?el("i",{style:`width:${q/r.vendas*100}%;background:var(--gold)`}):null,
+          dq?el("i",{style:`width:${dq/r.vendas*100}%;background:rgba(var(--ink-rgb),.28)`}):null,
+          sc?el("i",{style:`width:${sc/r.vendas*100}%;background:rgba(var(--ink-rgb),.1)`}):null)),
+        el("span",{class:"hval num"},el("b",{text:int(r.vendas)}),` · ${pct(div(r.vendas,totF),0)}`),
+        el("span",{class:"hq num",text:(q+dq)?pct(div(q,q+dq),0)+" qualif.":"sem CP"})));
+    });
+    d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Faturamento dos compradores"}),
+        el("div",{class:"lg"},el("span",{},el("i",{style:"background:var(--gold)"}),"CP2/CP3"),el("span",{},el("i",{style:"background:rgba(var(--ink-rgb),.28)"}),"CP1"),el("span",{},el("i",{style:"background:rgba(var(--ink-rgb),.1);outline:1px solid rgba(var(--ink-rgb),.2)"}),"Sem CP"))),
+      fb, el("p",{class:"note",style:"margin-top:10px",text:"Faturamento mensal da empresa respondido no formulário do HubSpot, por venda paga, da menor faixa para a maior. À direita, total, % das vendas e qualificação (CP2/CP3 sobre os que têm CP)."})));
+  }
+
   // público quente × frio e páginas
   const rowCalc=r=>{const ing=r.ing||0,q=r.qual||0,dq=r.desq||0,sp=r.spend||0,tx=div(q,r.vendas||(q+dq+(r.semcp||0)));
     return {sp,ing,q,tx,cpa:sp?div(sp,ing):null,cacq:(q&&sp)?sp/q:null,cpm:div(sp*1000,r.imp),ctr:div(r.clk,r.imp),connect:div(r.lpv,r.clk),conv:div(ing,r.lpv),cpc:div(sp,r.clk),imp:r.imp,clk:r.clk,lpv:r.lpv};};
