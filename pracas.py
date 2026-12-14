@@ -47,12 +47,14 @@ def parse(nome):
   r = re.search(r'RGV(\d{2})', n)
   return cidade, dm.group(1) if dm else None, int(r.group(1)) if r else None
 
-# ciclos RGV (mesmas datas do painel do Perpétuo); a praça entra inteira no ciclo da data do evento
+# ciclos RGV até 2026 (mesmas datas do painel do Perpétuo); a praça entra inteira no ciclo da data do evento
 CICLOS = [(37, '2025-11-04', '2025-12-10'), (38, '2025-12-11', '2026-02-02'), (39, '2026-02-03', '2026-03-23'),
   (40, '2026-03-24', '2026-04-27'), (41, '2026-04-28', '2026-06-08'), (42, '2026-06-09', '2026-07-21'),
   (43, '2026-07-22', '2026-08-24'), (44, '2026-08-25', '2026-09-28'), (45, '2026-09-29', '2026-11-03'),
-  (46, '2026-11-04', '2026-12-08'), (47, '2026-12-09', '2027-02-28')]
+  (46, '2026-11-04', '2026-12-31')]   # o 46 fecha o ano: tudo que rodou até dezembro de 2026 é ciclo 46
 def ciclo_de(iso):
+  # a partir de 2027 as praças são contadas por mês (janeiro, fevereiro…), não mais por ciclo RGV: devolve 'AAAA-MM'
+  if iso >= '2027-01-01': return iso[:7]
   return next((n for n, a, b in CICLOS if a <= iso <= b), None)
 
 # praças do ano: eventos a partir desta data entram no painel (as encerradas ficam em cache/pracas/)

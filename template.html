@@ -415,7 +415,7 @@ footer{margin-top:28px;font-size:12px;color:var(--faint);line-height:1.6;max-wid
       <img src="__LOGO__" alt="Turnê Máquina de Vendas">
       <div>
         <h1>Praças <em class="g">da turnê</em> 2026</h1>
-        <p>Todos os ciclos do ano · praças ativas atualizam sozinhas, as encerradas ficam com o resultado final</p>
+        <p>Ciclos de 2026 e meses de 2027 · praças ativas atualizam sozinhas, as encerradas ficam com o resultado final</p>
       </div>
     </div>
     <div class="stamp"><button class="tema" id="tema" type="button" aria-pressed="false"><span class="tema-ico" aria-hidden="true"></span><span id="tema-txt">Tema claro</span></button><span id="stamp"></span><button class="refresh" id="refresh" type="button" hidden>Atualizar agora</button><span class="refresh-msg" id="refresh-msg" aria-live="polite"></span></div>
@@ -477,10 +477,16 @@ const tlabel = t => ({ok:"dentro da meta",warn:"perto da meta",bad:"acima da met
 
 const cicloDe=c=>c.ciclo??c.rota;
 const naAba=(c,id)=>String(cicloDe(c))===id;
-// ciclo atual = o mais antigo que ainda tem praça por acontecer (senão, o mais recente)
-const CICLOS=[...new Set(DATA.cidades.map(cicloDe).filter(Boolean))].sort((a,b)=>b-a);
+// período atual = o mais antigo que ainda tem praça por acontecer (senão, o mais recente)
+// até 2026 o período é o ciclo RGV (número); a partir de 2027 é o mês do evento ("2027-01")
+const ehMes=id=>/^\d{4}-\d{2}$/.test(String(id));
+const ordemP=id=>ehMes(id)?1e6+Number(String(id).slice(0,4))*12+Number(String(id).slice(5)):Number(id);
+const MESES_P=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const rotuloP=id=>ehMes(id)?MESES_P[Number(String(id).slice(5))-1]+" "+String(id).slice(0,4):"RGV "+id;   // no seletor e no ranking
+const rotuloC=id=>ehMes(id)?rotuloP(id):"Ciclo "+id;                                                       // no cartão da praça
+const CICLOS=[...new Set(DATA.cidades.map(cicloDe).filter(Boolean))].sort((a,b)=>ordemP(b)-ordemP(a));
 const _vivos=DATA.cidades.filter(c=>c.k.dRest>=0).map(cicloDe).filter(Boolean);
-const ATUAL=String(_vivos.length?Math.min(..._vivos):CICLOS[0]);
+const ATUAL=String(_vivos.length?_vivos.reduce((a,b)=>ordemP(b)<ordemP(a)?b:a):CICLOS[0]);
 let sel = null;
 try { const h=location.hash.slice(1); if(h) sel=h; } catch(e){}
 if(sel && !DATA.cidades.some(c=>c.code===sel)){ // link antigo (#PELOTAS) → evento atual da cidade
@@ -500,14 +506,14 @@ function dchip(c){
 const sel_aberta=()=>!!sel;
 function renderTabs(){
   const t=document.getElementById("tabs");
-  const ops=CICLOS.map(r=>[String(r),"RGV "+r+(String(r)===ATUAL?" · atual":"")]).map(([id,lab])=>{
+  const ops=CICLOS.map(r=>[String(r),rotuloP(r)+(String(r)===ATUAL?" · atual":"")]).map(([id,lab])=>{
     return el("option",{value:id,text:lab});
   });
   const sel=el("select",{class:"tabsel",id:"tabsel"},...ops); sel.value=rota;
   sel.onchange=()=>{rota=sel.value; render();};
   const atalho=el("button",{type:"button",class:"mc-atalho",text:"Melhores criativos ↓"});
   atalho.onclick=()=>{ document.getElementById("melhores").scrollIntoView({behavior:"smooth",block:"start"}); };
-  t.replaceChildren(el("label",{for:"tabsel",text:"Ciclo"}),el("span",{class:"selwrap"},sel),sel_aberta()?"":atalho);
+  t.replaceChildren(el("label",{for:"tabsel",text:"Período"}),el("span",{class:"selwrap"},sel),sel_aberta()?"":atalho);
 }
 
 function renderSum(list){
@@ -845,7 +851,7 @@ function renderDetail(c){
   const d=document.getElementById("detail"); const k=c.k; d.replaceChildren();
   const dr=k.dRest;
   d.append(el("div",{class:"d-head"},
-    el("div",{},el("span",{class:"cap",text:`Ciclo ${cicloDe(c)} · ${c.uf}`}),
+    el("div",{},el("span",{class:"cap",text:`${rotuloC(cicloDe(c))} · ${c.uf}`}),
       el("h2",{},document.createTextNode(c.nome+" "),el("em",{class:"g",text:"em "+dBR(c.evento)+(edTxt(c)?" · "+edTxt(c):"")})),
       el("p",{text:`Campanha desde ${dBR(c.inicio)} · ${k.diasCorr} dias rodando · `+(cancelada(c)?"evento cancelado":dr===0?"evento hoje":dr>0?`faltam ${dr} dias`:"evento realizado")}),
       metasDe(c).nota?el("p",{class:"d-nota",text:metasDe(c).nota}):null),
@@ -1197,7 +1203,7 @@ let espiao=null;
 function slug(s){ return "q-"+NZn(s).toLowerCase(); }
 function renderCidade(){
   const c=DATA.cidades.find(x=>x.code===sel);
-  if(c) renderDetail(c); else document.getElementById("detail").replaceChildren(el("p",{class:"note",text:"Nenhuma praça neste ciclo."}));
+  if(c) renderDetail(c); else document.getElementById("detail").replaceChildren(el("p",{class:"note",text:"Nenhuma praça neste período."}));
   // cada quadro do detalhe vira uma âncora, pelo título
   const quadros=[...document.querySelectorAll("#detail .sec-t h4")].map(h=>{const box=h.closest(".sec-t").parentElement; box.id=slug(h.textContent); box.classList.add("quadro"); return {id:box.id,nome:h.textContent,box};});
   renderMenu(quadros);
@@ -1233,7 +1239,7 @@ function renderGrid(list){
     const k=c.k, t=tone(k.cacq,META.cacq);
     const b=el("button",{class:"city"+(cancelada(c)?" cancelada":""),type:"button","aria-current":String(sel===c.code)},
       el("div",{class:"city-h"},
-        el("div",{},el("h3",{text:c.nome}),el("p",{text:comEd(`${c.uf} · evento ${dBR(c.evento)} · Ciclo ${cicloDe(c)}`,c)})),
+        el("div",{},el("h3",{text:c.nome}),el("p",{text:comEd(`${c.uf} · evento ${dBR(c.evento)} · ${rotuloC(cicloDe(c))}`,c)})),
         dchip(c)),
       (()=>{const mv=metasDe(c), cap=mv.vendidos?mv.ingressos:metaDe(c).ingressos, tot=mv.vendidos?k.ing:k.ing+k.cort, oc=tot/cap;
         return el("div",{class:"city-cap"},
@@ -1272,8 +1278,8 @@ function renderMelhores(list){
     if(r.ad&&(!g.best||r.spend>g.best.spend)) g.best=r; }));
   const L=[...G.values()].filter(g=>g.spend>=MC.min&&g.qual>=MC.minq).sort((a,b)=>a.spend/a.qual-b.spend/b.qual).slice(0,MC.top);
   const seg=el("div",{class:"mc-seg",role:"group","aria-label":"Escopo do ranking"},
-    ...[["ciclo","RGV "+rota],["ano","Ano todo"]].map(([id,lab])=>{const b=el("button",{type:"button","aria-pressed":String(mcEscopo===id),text:lab}); b.onclick=()=>{mcEscopo=id; renderMelhores(list);}; return b;}));
-  const head=el("div",{class:"mc-h"},el("div",{},el("span",{class:"cap",style:"color:var(--gold)",text:mcEscopo==="ano"?"Turnê 2026 · todas as praças":"RGV "+rota+" · praças do ciclo"}),
+    ...[["ciclo",rotuloP(rota)],["ano","Ano todo"]].map(([id,lab])=>{const b=el("button",{type:"button","aria-pressed":String(mcEscopo===id),text:lab}); b.onclick=()=>{mcEscopo=id; renderMelhores(list);}; return b;}));
+  const head=el("div",{class:"mc-h"},el("div",{},el("span",{class:"cap",style:"color:var(--gold)",text:mcEscopo==="ano"?"Turnê 2026 · todas as praças":rotuloP(rota)+(ehMes(rota)?" · praças do mês":" · praças do ciclo")}),
       el("h3",{text:"Melhores criativos"}),
       el("p",{text:`ranking por CPA qualificado · mesmo criativo somado em todas as praças onde rodou · mínimo ${brl(MC.min)} e ${MC.minq} qualificados`})),seg);
   const card=(g,i)=>{const b=g.best||{}, cpaq=g.spend/g.qual, cpa=div(g.spend,g.ing), pr=[...g.pracas], tq=div(g.qual,g.qual+g.desq);
@@ -1301,7 +1307,7 @@ function render(){
   const aberta=!!sel;
   document.getElementById("layout").hidden=!aberta; document.getElementById("menu-btn").hidden=!aberta;
   document.getElementById("melhores").hidden=aberta; if(!aberta) renderMelhores(list);
-  renderGrid(list); if(!list.length) document.getElementById("grid").replaceChildren(el("p",{class:"note",text:"Nenhuma praça neste ciclo."}));
+  renderGrid(list); if(!list.length) document.getElementById("grid").replaceChildren(el("p",{class:"note",text:"Nenhuma praça neste período."}));
   if(aberta) renderCidade();
 }
 
