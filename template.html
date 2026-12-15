@@ -239,6 +239,7 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .tw.daily table{min-width:640px}
 .tw.daily td{white-space:nowrap;padding:9px 8px;font-size:12.5px}
 .tw.daily th{padding:9px 8px}
+.tw.daily .dsem{margin-left:7px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .tw.daily thead th{position:sticky;top:0;background:var(--panel-2);z-index:1}
 .tw.daily tfoot td{font-weight:800;border-top:1px solid var(--line);background:rgba(var(--shade-rgb),.2);position:sticky;bottom:0}
 .tip[hidden]{display:none}
@@ -1120,10 +1121,11 @@ const vchk=r=>r.lpv?(r.ic||0)/r.lpv:null;
     graficoSeparado(c,"Qualificados (CP2/CP3)",r=>r[3],v=>int(v),"rgba(var(--ok-rgb),.7)","var(--ok)",true)));
 
   // tabela dia a dia
+  const DSEM=["dom","seg","ter","qua","qui","sex","sáb"];
   const tbd=el("tbody"), tot=[0,0,0,0,0,0,0,0,0];
   [...c.daily].reverse().forEach(r=>{
     const dd=dia(r); for(let i=1;i<10;i++) tot[i-1]+=(r[i]||0);
-    tbd.append(el("tr",{},el("td",{class:"num",text:dBR(r[0])}),el("td",{class:"num",text:brl(r[1])}),el("td",{class:"num",text:brl(r[10]??dd.cpm,2)}),el("td",{class:"num",text:pct(r[11]??dd.ctr,2)}),el("td",{class:"num",text:pct(dd.connect,0)}),el("td",{class:"num",text:int(r[2])}),
+    tbd.append(el("tr",{},el("td",{class:"num"},dBR(r[0]),el("span",{class:"dsem",text:DSEM[new Date(r[0]+"T12:00:00").getDay()]})),el("td",{class:"num",text:brl(r[1])}),el("td",{class:"num",text:brl(r[10]??dd.cpm,2)}),el("td",{class:"num",text:pct(r[11]??dd.ctr,2)}),el("td",{class:"num",text:pct(dd.connect,0)}),el("td",{class:"num",text:int(r[2])}),
       el("td",{class:"num",text:int(r[3])}),el("td",{class:"num",text:pct(dd.txq,0)}),el("td",{class:"num",text:brl(dd.cpa)}),el("td",{class:"num",text:brl(dd.cpaq)}),el("td",{class:"num",text:brl(dd.ticket)})));
   });
   const T=dia(["",...tot]);
