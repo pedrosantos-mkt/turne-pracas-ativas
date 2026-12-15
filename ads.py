@@ -33,6 +33,36 @@ for i in range(0,len(ids),15):
       a+=get('ads',{'limit':200,'fields':CAMPOS_AD},base=cid,tentativas=5) or []
       s_+=get('insights',{'level':'ad','date_preset':'maximum','limit':500,'fields':CAMPOS_INS},base=cid,tentativas=5) or []
   ads+=a; st+=s_
+# anúncio com gasto que veio sem os dados (nome, prévia, link): acontece quando o Meta limita as chamadas no meio da coleta.
+# Busca de novo pelo id, esperando o limite passar; se o limite não passar, para aqui e nada é publicado (fica o painel anterior),
+# porque sem o nome o criativo apareceria na página como um número.
+LIMITE=lambda e: e.get('code') in (4,17,32,613,80000,80003,80004) or 'too many calls' in str(e.get('message','')).lower()
+def por_id(lote):
+  """dados dos anúncios pelo id; None se o Meta estiver limitando; {} se a consulta for recusada por outro motivo"""
+  for t in range(6):
+    try: r=requests.get('https://graph.facebook.com/v21.0/',params={'access_token':T,'ids':','.join(lote),'fields':CAMPOS_AD},timeout=120).json()
+    except Exception as e: print(seguro(e)); time.sleep(20); continue
+    if 'error' not in r: return r
+    print(r['error'].get('message'))
+    if not LIMITE(r['error']): return {}
+    time.sleep(60*(t+1))
+  return None
+tem={a['id'] for a in ads}
+falta=sorted({r['ad_id'] for r in st if float(r.get('spend') or 0)>0 and r['ad_id'] not in tem})
+if falta:
+  print(len(falta),'anúncios com gasto vieram sem nome; buscando pelo id')
+  for i in range(0,len(falta),40):
+    lote=falta[i:i+40]; r=por_id(lote)
+    if r=={}:   # algum id do lote não existe mais (anúncio apagado): tenta um a um e segue sem os que faltarem
+      r={}
+      for x in lote:
+        y=por_id([x])
+        if y is None: r=None; break
+        r.update(y)
+    if r is None: raise SystemExit('o Meta limitou as chamadas e há anúncios com gasto sem nome; nada é publicado')
+    ads+=[v for v in r.values() if isinstance(v,dict) and v.get('id') and v.get('campaign_id')]
+  tem={a['id'] for a in ads}
+  print('ficaram sem dados:',sum(1 for x in falta if x not in tem))
 res={cid:{'ads':[],'ins':[]} for cid in ids}
 for a in ads: res.setdefault(a['campaign_id'],{'ads':[],'ins':[]})['ads'].append(a)
 for r in st: res.setdefault(r['campaign_id'],{'ads':[],'ins':[]})['ins'].append(r)
