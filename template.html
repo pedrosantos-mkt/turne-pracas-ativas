@@ -223,6 +223,12 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .vk-tot{margin-top:12px;font-size:12.5px;color:var(--muted)}
 .vk-tot b{color:var(--fg)}
 .cre-h5{margin:4px 0 10px;font-size:13px}
+.cre-fil{display:flex;flex-wrap:wrap;gap:12px 28px;margin:2px 0 16px}
+.cre-fil>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cre-fil .mc-seg button{padding:9px 14px}
+.vk-mg div.on span{color:var(--gold)}
+.vk-mg div.on b{text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px;text-decoration-thickness:2px}
+.vk-rk.neu{background:rgba(var(--ink-rgb),.22);color:var(--fg)}
 .note{font-size:12px;color:var(--faint);line-height:1.5;max-width:70ch}
 
 /* gráfico */
@@ -1061,23 +1067,42 @@ const vchk=r=>r.lpv?(r.ic||0)/r.lpv:null;
     return w;};
   const MIN=Math.max(150,k.spend*0.01);
   const cr=c.criativos.map(r=>({nome:r.nome,prev:r.prev,thumb:r.thumb,ad:r.ad,bm:r.bm,...rowCalc(r)})).filter(r=>r.sp>=MIN);
-  const best=cr.filter(r=>r.ing>0).sort((a,b)=>(a.cacq??1e9)-(b.cacq??1e9)||a.cpa-b.cpa).slice(0,5);
-  const worst=cr.filter(r=>!best.includes(r)).sort((a,b)=>{const ca=a.ing?a.cpa:1e9+a.sp, cb=b.ing?b.cpa:1e9+b.sp; return cb-ca;}).slice(0,5);
+  const ehVideo=x=>/\[VD\]/i.test(x.nome), ctrDe=x=>x.bm?.ctr_link??x.ctr;
+  // filtros do ranking: critério (cada um com a sua ordem de melhor e de pior) e formato; quem entra nos melhores não repete nos piores
+  const ORD={
+    cacq:{bot:"CPA qualificado", campo:"CPA qualif.", melhor:"Melhores · menor CPA qualificado", pior:"Piores · maior CPA qualificado ou sem qualificado", tomPior:"ruim",
+      best:L=>L.filter(r=>r.ing>0).sort((a,b)=>(a.cacq??1e9)-(b.cacq??1e9)||a.cpa-b.cpa),
+      worst:L=>L.sort((a,b)=>(b.cacq??1e9+b.sp)-(a.cacq??1e9+a.sp))},
+    inv:{bot:"Investimento", campo:"Investimento", melhor:"Maiores · mais investimento", pior:"Menores · menos investimento", tomPior:"neutro",
+      best:L=>L.sort((a,b)=>b.sp-a.sp), worst:L=>L.sort((a,b)=>a.sp-b.sp)},
+    ctr:{bot:"CTR link", campo:"CTR link", melhor:"Melhores · maior CTR link", pior:"Piores · menor CTR link", tomPior:"ruim",
+      best:L=>L.filter(r=>ctrDe(r)!=null).sort((a,b)=>ctrDe(b)-ctrDe(a)), worst:L=>L.filter(r=>ctrDe(r)!=null).sort((a,b)=>ctrDe(a)-ctrDe(b))}};
+  const TIPOS={todos:["Todos",()=>true], img:["Estático",x=>!ehVideo(x)], vd:["Vídeo",ehVideo]};
   const atrib=c.criativos.reduce((a,r)=>a+(r.ing||0),0);
-  const creCards=(rows,titulo,tom)=>{
-    const card=(x,i)=>{const src=(DATA.destaques_img||{})[x.ad]||x.thumb, vd=/\[VD\]/i.test(x.nome);
-      const im=el(x.prev?"a":"div",{class:"vk-im",...(x.prev?{href:x.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram"}:{})},el("span",{class:"vk-tp",text:vd?"VD":"IMG"}),el("span",{class:"vk-rk "+(tom==="ruim"?"bad":""),text:"#"+(i+1)}));
+  const creCards=(rows,titulo,tom,campo)=>{
+    const mgc=(l,v,tn)=>{const e=mg(l,v,tn); if(l===campo) e.classList.add("on"); return e;};
+    const card=(x,i)=>{const src=(DATA.destaques_img||{})[x.ad]||x.thumb, vd=ehVideo(x);
+      const im=el(x.prev?"a":"div",{class:"vk-im",...(x.prev?{href:x.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram"}:{})},el("span",{class:"vk-tp",text:vd?"VD":"IMG"}),el("span",{class:"vk-rk "+(tom==="ruim"?"bad":tom==="neutro"?"neu":""),text:"#"+(i+1)}));
       if(src) im.style.backgroundImage=`url("${src}")`;
       const tt=el("div",{class:"vk-tt"},el("span",{class:"nm",text:x.nome}));
       if(x.prev){const a=el("a",{class:"ver",href:x.prev,target:"_blank",rel:"noopener",title:"Ver no Instagram","aria-label":"Ver o criativo no Instagram: "+x.nome}); a.innerHTML=OLHO; tt.append(a);}
       return el("div",{class:"vk"},im,el("div",{class:"vk-bd"},tt,el("div",{class:"vk-mg"},
-        mg("Investimento",brl(x.sp)),mg("CPM",brl(x.bm?.cpm,2)),mg("CTR link",pct(x.bm?.ctr_link??x.ctr,2)),mg("Ingressos",int(x.ing)),
-        mg("CPA geral",x.ing?brl(x.cpa):"sem venda",x.ing?tone(x.cpa,META.cac):"bad"),mg("CP2/CP3",int(x.q)),mg("CPA qualif.",brl(x.cacq),tone(x.cacq,META.cacq)))));};
-    return el("div",{},el("h5",{class:"cre-h5 "+(tom==="ruim"?"bad":"ok"),text:titulo}),
-      rows.length?el("div",{class:"vc-g cr"},...rows.map(card)):el("p",{class:"note",text:"Nenhum criativo com investimento suficiente."}));};
+        mgc("Investimento",brl(x.sp)),mgc("CPM",brl(x.bm?.cpm,2)),mgc("CTR link",pct(ctrDe(x),2)),mgc("Ingressos",int(x.ing)),
+        mgc("CPA geral",x.ing?brl(x.cpa):"sem venda",x.ing?tone(x.cpa,META.cac):"bad"),mgc("CP2/CP3",int(x.q)),mgc("CPA qualif.",brl(x.cacq),tone(x.cacq,META.cacq)))));};
+    return el("div",{},el("h5",{class:"cre-h5 "+(tom==="ruim"?"bad":tom==="neutro"?"":"ok"),text:titulo}),
+      rows.length?el("div",{class:"vc-g cr"},...rows.map(card)):el("p",{class:"note",text:"Nenhum criativo com investimento suficiente neste filtro."}));};
+  const creLista=el("div",{}), segOrd=el("div",{class:"mc-seg",role:"group","aria-label":"Critério do ranking"}), segTipo=el("div",{class:"mc-seg",role:"group","aria-label":"Formato do criativo"});
+  const botoes=(seg,ops,atual,troca)=>seg.replaceChildren(...ops.map(([id,lab])=>{const b=el("button",{type:"button","aria-pressed":String(atual===id),text:lab}); b.onclick=()=>{troca(id); creDesenha();}; return b;}));
+  const creDesenha=()=>{const o=ORD[creOrdem]||ORD.cacq, base=cr.filter((TIPOS[creTipo]||TIPOS.todos)[1]);
+    const best=o.best([...base]).slice(0,5), worst=o.worst(base.filter(r=>!best.includes(r))).slice(0,5);
+    botoes(segOrd,Object.entries(ORD).map(([id,v])=>[id,v.bot]),creOrdem,id=>creOrdem=id);
+    botoes(segTipo,Object.entries(TIPOS).map(([id,v])=>[id,v[0]+" · "+cr.filter(v[1]).length]),creTipo,id=>creTipo=id);
+    creLista.replaceChildren(creCards(best,o.melhor,"bom",o.campo),creCards(worst,o.pior,o.tomPior,o.campo));};
+  creDesenha();
   d.append(el("div",{},el("div",{class:"sec-t"},el("h4",{text:"Melhores e piores criativos"}),
       el("small",{text:`${int(atrib)} de ${int(k.ing)} ingressos ligados a um criativo · mínimo ${brl(MIN)} investidos`})),
-    creCards(best,"Melhores · menor CPA qualificado","bom"),creCards(worst,"Piores · maior CPA ou sem venda","ruim"),
+    el("div",{class:"cre-fil"},el("div",{},el("span",{class:"cap",text:"Top 5 por"}),segOrd),el("div",{},el("span",{class:"cap",text:"Formato"}),segTipo)),
+    creLista,
     el("p",{class:"note",style:"margin-top:10px",text:"Ingresso ligado ao criativo pela UTM do formulário que o comprador preencheu antes de pagar. Compradores sem UTM ficam fora deste ranking, então o CPA aqui tende a ser maior que o da praça."})));
 
   // raio de entrega: localização dos conjuntos no Meta e cidade dos compradores na Guru
@@ -1265,6 +1290,7 @@ function visaoGeral(){ sel=null; try{history.replaceState(null,"",location.pathn
 // melhores criativos no geral: o mesmo criativo (nome sem a cidade) somado em todas as praças do escopo
 // mesma regra do destaques.py, que busca a imagem grande dos que entram no ranking
 const MC={min:5000,minq:5,top:12}; let mcEscopo="ciclo";
+let creOrdem="cacq", creTipo="todos";   // filtros do quadro "Melhores e piores criativos" da praça
 const TOK_CR=/^(CNE|MV|MQV|MDV|R\d+|PERP?|IMG|VD|FEED|STORY|STORIES|URG|AD\d+|\d{8}|PACK\d+)$/;
 const chaveCr=n=>{const s=(n||"").replace(/\s*[—-]\s*C[óo]pia.*$/,"");
   const k=(s.match(/[^\[\]]+/g)||[]).map(x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim()).filter(x=>TOK_CR.test(x)).join("|");

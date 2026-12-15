@@ -27,17 +27,13 @@ def ranking(cidades):
 d = json.load(open('data.json'))
 escopos = [d['cidades']] + [[c for c in d['cidades'] if c.get('ciclo') == ci] for ci in {c.get('ciclo') for c in d['cidades']}]
 ids = {a for e in escopos for a in ranking(e)}
-# melhores e piores criativos de cada praça (ativas e encerradas): imagem grande nos cartões.
-# Mesma regra da página: mínimo de 1% do investimento (ao menos R$ 150); 5 melhores por CPA qualificado e 5 piores por CPA.
+# criativos de cada praça (ativas e encerradas) que podem aparecer no quadro "Melhores e piores criativos": imagem grande nos cartões.
+# O quadro tem filtro por critério (CPA qualificado, investimento, CTR) e por formato (estático, vídeo), então qualquer criativo
+# acima do mínimo pode entrar: 1% do investimento da praça (ao menos R$ 150), a mesma regra da página.
 # O link da miniatura do Meta expira em alguns dias, então busca de novo a cada atualização.
 for c in d['cidades']:
   mn = max(150, ((c.get('meta') or {}).get('spend') or 0) * 0.01)
-  cr = [r for r in c.get('criativos') or [] if r.get('ad') and (r.get('spend') or 0) >= mn]
-  cpa = lambda r: r['spend'] / r['ing'] if r.get('ing') else None
-  cacq = lambda r: r['spend'] / r['qual'] if r.get('qual') else None
-  best = sorted([r for r in cr if r.get('ing')], key=lambda r: (cacq(r) or 1e9, cpa(r)))[:5]
-  worst = sorted([r for r in cr if r not in best], key=lambda r: -(cpa(r) if r.get('ing') else 1e9 + r['spend']))[:5]
-  ids |= {r['ad'] for r in best + worst}
+  ids |= {r['ad'] for r in c.get('criativos') or [] if r.get('ad') and (r.get('spend') or 0) >= mn}
 ids = sorted(ids)
 T = META_TOKEN(); img = {}
 for i in range(0, len(ids), 40):
@@ -53,4 +49,4 @@ for i in range(0, len(ids), 40):
     except Exception as e: print(seguro(e)); time.sleep(10)
 d['destaques_img'] = img
 json.dump(d, open('data.json', 'w'), ensure_ascii=False)
-print(len(ids), 'criativos (ranking + melhores e piores de cada praça),', len(img), 'imagens grandes')
+print(len(ids), 'criativos (ranking geral + os do quadro de cada praça),', len(img), 'imagens grandes')
