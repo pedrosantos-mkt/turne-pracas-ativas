@@ -39,6 +39,8 @@ em.g{font-family:var(--f-display);font-style:italic;color:var(--gold);font-weigh
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:16px}
 .brand img{height:46px;width:auto;box-sizing:content-box;background:var(--logo-bg);padding:var(--logo-pad);border-radius:10px}
+.brand-sep{width:1px;height:38px;background:var(--line);flex:none}
+@media (max-width:640px){.brand-sep{display:none}.brand img{height:36px}}
 .brand h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
 .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
 .stamp{font-size:12px;color:var(--faint);text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -420,6 +422,8 @@ footer{margin-top:28px;font-size:12px;color:var(--faint);line-height:1.6;max-wid
   <header class="top">
     <div class="brand">
       <img src="__LOGO__" alt="Turnê Máquina de Vendas">
+      <span class="brand-sep" aria-hidden="true"></span>
+      <img src="__LOGO_CNE__" alt="Convocação Nacional dos Empresários">
       <div>
         <h1>Praças <em class="g">da turnê</em> 2026</h1>
         <p>Ciclos de 2026 e meses de 2027 · praças ativas atualizam sozinhas, as encerradas ficam com o resultado final</p>
